@@ -110,15 +110,18 @@ git add manifest.json && git commit -m "更新清单 1.0" && git push
 
 ---
 
-## 4. 在 App 里填地址
+## 4. 更新源地址（已内置，无需配置）
 
-- 更新源地址填 **raw** 链接（不是仓库页面链接）：
+App 里已经写死了清单地址，用户不用填任何东西：
 
+```swift
+// Sources/MacClip/Support/Preferences.swift
+static let bakedUpdateFeedURL =
+    "https://raw.githubusercontent.com/xiaozhu-cq/macclip/main/releases/manifest.json"
 ```
-https://raw.githubusercontent.com/<你的用户名>/macclip/main/manifest.json
-```
 
-- 填完点「立即检查」验证：应该提示「已是最新版本」。
+- 换仓库 / fork 时，只改这一行常量。
+- 验证：设置页点「立即检查」，应提示「已是最新版本」。
 - 以后想让某人立刻收到新版提示：把 `manifest.json` 的 `version` 改成更大的号（如 `1.1`）即可，
   App 每小时最多自动检查一次（24 小时限频）。
 

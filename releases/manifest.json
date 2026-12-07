@@ -1,7 +1,7 @@
 {
-  "version": "1.1",
-  "url": "https://raw.githubusercontent.com/xiaozhu-cq/macclip/main/releases/MacClip-1.1-macOS15-universal.dmg",
-  "notes": "1.1：新增首启动引导与自动更新检测；授权改为证书签名（重建不再失效）；补全菜单栏 App/编辑菜单；修复选中态错乱",
-  "size": 1563540,
-  "sha256": "386a5c934703f39635564c91dcc4d911c19c19593b543ed7be67578621c9302e"
+  "version": "1.2",
+  "url": "https://raw.githubusercontent.com/xiaozhu-cq/macclip/main/releases/MacClip-1.2-macOS15-universal.dmg",
+  "notes": "1.2：更新源地址改为内置（用户无需配置）；设置页只读展示；修复授权说明文案",
+  "size": 1572797,
+  "sha256": "429f65224eb466022374c89bed3b54c36806205bc570b698dbf6846e328f812a"
 }

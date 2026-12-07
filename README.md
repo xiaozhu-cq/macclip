@@ -79,7 +79,8 @@ swift scripts/make-icon.swift      # 写入 Resources/AppIcon.icns
 
 - 设置 →「更新」里填一个 **JSON 清单地址**（也支持 `file://` 本地路径，方便自测）；
 - App 每 24 小时自动检查一次；有新版本时菜单栏会变成「发现新版本 x.y.z — 点击下载」；
-- 手动：菜单栏 →「检查更新…」，结果用弹窗提示。
+- 手动：菜单栏 →「检查更新…」或设置页「立即检查」，结果用弹窗/文字提示。
+- 调试时可用环境变量 `MACCLIP_UPDATE_FEED=file:///tmp/m.json` 临时指向别的清单。
 
 清单格式（放在任何静态托管上，比如 GitHub Raw、内网 HTTP、对象存储）：
 

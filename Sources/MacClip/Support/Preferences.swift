@@ -39,15 +39,24 @@ enum Preferences {
 
     // MARK: - Updates & onboarding
 
-    static let updateFeedURLKey = "updateFeedURL"
     static let lastUpdateCheckKey = "lastUpdateCheck"
     static let didCompleteOnboardingKey = "didCompleteOnboarding"
 
-    /// JSON manifest:
-    /// {"version":"1.1","url":"https://…/MacClip-1.1.dmg","notes":"可选说明"}
+    /// Baked-in update feed. Recipients must not have to configure anything, so
+    /// this is a constant rather than a user-editable field.
+    ///
+    /// 自己 fork 后要改成自己的仓库地址，改这一行即可。
+    static let bakedUpdateFeedURL =
+        "https://raw.githubusercontent.com/xiaozhu-cq/macclip/main/releases/manifest.json"
+
+    /// Read-only accessor used by the checker. `MACCLIP_UPDATE_FEED` exists only
+    /// so tests can point at a local manifest without rebuilding.
     static var updateFeedURL: String {
-        get { UserDefaults.standard.string(forKey: updateFeedURLKey) ?? "" }
-        set { UserDefaults.standard.set(newValue, forKey: updateFeedURLKey) }
+        if let override = ProcessInfo.processInfo.environment["MACCLIP_UPDATE_FEED"],
+           !override.isEmpty {
+            return override
+        }
+        return bakedUpdateFeedURL
     }
 
     static var lastUpdateCheck: Date? {

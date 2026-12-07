@@ -14,7 +14,6 @@ struct SettingsView: View {
     @State private var launchAtLoginError: String?
     @State private var cdhash = "-"
     @Bindable private var updates = UpdateChecker.shared
-    @AppStorage(Preferences.updateFeedURLKey) private var updateFeedURL = ""
     @State private var isVisible = false
 
     var body: some View {
@@ -74,7 +73,7 @@ struct SettingsView: View {
                     }
                 }
 
-                Text("注意：这一项在「隐私与安全性 → 辅助功能」，不是「通用 → 登录项」。每次重新构建 App（签名哈希变化）后，旧授权会失效，需要重新打开开关。")
+                Text("注意：这一项在「隐私与安全性 → 辅助功能」，不是「通用 → 登录项」。本版已改为证书签名，重新构建 App 后授权依然有效，无需再次打开开关。")
                     .font(.caption2)
                     .foregroundStyle(.tertiary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -111,8 +110,18 @@ struct SettingsView: View {
             }
 
             Section("更新") {
-                TextField("更新源地址（JSON 清单 URL）", text: $updateFeedURL)
-                    .textFieldStyle(.roundedBorder)
+                HStack(alignment: .firstTextBaseline) {
+                    Text("更新源")
+                        .foregroundStyle(.secondary)
+                    Spacer(minLength: 12)
+                    Text(Preferences.bakedUpdateFeedURL)
+                        .font(.system(size: 10, design: .monospaced))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                        .textSelection(.enabled)
+                        .help(Preferences.bakedUpdateFeedURL)
+                }
 
                 HStack {
                     Button("立即检查") {
@@ -134,7 +143,7 @@ struct SettingsView: View {
                         .font(.caption2)
                         .foregroundStyle(.tertiary)
                 }
-                Text("清单格式：{\"version\":\"1.1\",\"url\":\"https://…/MacClip.dmg\",\"notes\":\"说明\"}。留空则不检查。")
+                Text("更新源已内置，无需配置。每 24 小时自动检查一次；有新版本时菜单栏会提示下载。")
                     .font(.caption2)
                     .foregroundStyle(.tertiary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -157,7 +166,6 @@ struct SettingsView: View {
             }
         }
         .formStyle(.grouped)
-        .frame(width: 460, height: 660)
         .onAppear {
             isVisible = true
             refreshLoginState()

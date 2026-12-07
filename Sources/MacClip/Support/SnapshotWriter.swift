@@ -32,6 +32,13 @@ enum SnapshotWriter {
         .environment(\.colorScheme, .dark)
     }
 
+    static func writeSettings(to path: String, completion: @escaping () -> Void) {
+        write(rootView: AnyView(SettingsView().environment(\.colorScheme, .dark)),
+              size: NSSize(width: 460, height: 1010),
+              to: path,
+              completion: completion)
+    }
+
     private static func onboardingStack() -> some View {
         OnboardingView(onFinish: {})
             .environment(\.colorScheme, .dark)

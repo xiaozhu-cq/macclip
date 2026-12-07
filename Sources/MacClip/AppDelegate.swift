@@ -93,6 +93,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             exit(0)
         }
 
+        if let flagIndex = arguments.firstIndex(of: "--snapshot-settings") {
+            let path = arguments[flagIndex + 1]
+            DispatchQueue.main.asyncAfter(deadline: .now() + 4) { exit(0) }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+                SnapshotWriter.writeSettings(to: path) { exit(0) }
+            }
+            return
+        }
+
         if let flagIndex = arguments.firstIndex(of: "--snapshot-onboarding") {
             let path = arguments[flagIndex + 1]
             DispatchQueue.main.asyncAfter(deadline: .now() + 4) { exit(0) }
