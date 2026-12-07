@@ -97,11 +97,19 @@ final class PetController {
         window?.frame.origin ?? .zero
     }
 
-    func moveWindow(to origin: CGPoint) {
+    func moveWindow(to origin: CGPoint, clampedInto clampFrame: CGRect? = nil) {
         guard let window else { return }
-        let screen = currentScreenFrame(for: NSEvent.mouseLocation) ?? fallbackScreenFrame
+        let screen = clampFrame
+            ?? currentScreenFrame(for: NSEvent.mouseLocation)
+            ?? fallbackScreenFrame
         let clamped = PetGeometry.clamp(origin: origin, size: window.frame.size, into: screen)
         window.setFrameOrigin(clamped)
+    }
+
+    /// Visible frame of the screen the pet currently sits on.
+    func currentClampFrame() -> CGRect {
+        let anchor = window?.frame.origin ?? NSEvent.mouseLocation
+        return currentScreenFrame(for: anchor) ?? fallbackScreenFrame
     }
 
     func persistPosition() {

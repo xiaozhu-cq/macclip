@@ -6,7 +6,7 @@ struct PetView: View {
     @Bindable var controller: PetController
 
     @State private var breathing = false
-    @State private var dragStartOrigin: CGPoint?
+    @State private var dragSession = WindowDragSession()
     @State private var didDrag = false
 
     var body: some View {
@@ -56,27 +56,22 @@ struct PetView: View {
     }
 
     /// Distinguishes a click from a drag: under 3pt counts as a click and opens
-    /// the panel, anything more moves the window.
+    /// the panel. Movement is derived from absolute pointer positions, otherwise
+    /// the window chases itself and jitters.
     private var dragGesture: some Gesture {
         DragGesture(minimumDistance: 0, coordinateSpace: .global)
-            .onChanged { value in
-                if dragStartOrigin == nil {
-                    dragStartOrigin = controller.windowOrigin
-                    didDrag = false
-                }
-                guard let start = dragStartOrigin else { return }
-
-                if hypot(value.translation.width, value.translation.height) > 3 {
-                    didDrag = true
-                }
-                guard didDrag else { return }
-
-                controller.moveWindow(
-                    to: CGPoint(
-                        x: start.x + value.translation.width,
-                        y: start.y - value.translation.height
+            .onChanged { _ in
+                if !dragSession.isActive {
+                    dragSession.begin(
+                        origin: controller.windowOrigin,
+                        clampFrame: controller.currentClampFrame()
                     )
-                )
+                }
+                guard let target = dragSession.targetOrigin() else { return }
+
+                if dragSession.travel() > 3 { didDrag = true }
+                guard didDrag else { return }
+                controller.moveWindow(to: target, clampedInto: dragSession.clampFrame)
             }
             .onEnded { _ in
                 if didDrag {
@@ -84,7 +79,7 @@ struct PetView: View {
                 } else {
                     controller.openPanel()
                 }
-                dragStartOrigin = nil
+                dragSession.end()
                 didDrag = false
             }
     }

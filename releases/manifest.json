@@ -1,7 +1,7 @@
 {
-  "version": "1.4",
-  "url": "https://raw.githubusercontent.com/xiaozhu-cq/macclip/main/releases/MacClip-1.4-macOS15-universal.dmg",
-  "notes": "1.4：面板支持拖动、默认屏幕居中并记住上次位置；重置面板位置入口",
-  "size": 1465561,
-  "sha256": "3ce93393f1c410cb37b98b9334e1b3f98d6f6976ea7e8e15c6d601d3a0d9f1f5"
+  "version": "1.5",
+  "url": "https://raw.githubusercontent.com/xiaozhu-cq/macclip/main/releases/MacClip-1.5-macOS15-universal.dmg",
+  "notes": "1.5：修复拖动面板/宠物时的严重抖动（面板改用系统原生窗口拖动，宠物改用绝对坐标）；拖动条更醒目",
+  "size": 1470494,
+  "sha256": "0f10d2071e1748d5a1de7045c9e94836ebf7078e787c48a4917cf575ac2955c4"
 }

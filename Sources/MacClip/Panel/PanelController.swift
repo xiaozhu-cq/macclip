@@ -195,13 +195,26 @@ final class PanelController: NSObject, NSWindowDelegate {
         panel?.frame.origin ?? .zero
     }
 
-    /// Moves the panel during a drag, keeping it on screen.
-    func movePanel(to origin: CGPoint) {
+    /// Moves the panel during a drag, keeping it inside `clampFrame`.
+    func movePanel(to origin: CGPoint, clampedInto clampFrame: CGRect? = nil) {
         guard let panel else { return }
-        let pointer = NSEvent.mouseLocation
-        let visible = (NSScreen.screens.first { $0.frame.contains(pointer) } ?? NSScreen.main)?
-            .visibleFrame ?? CGRect(x: 0, y: 0, width: 1440, height: 900)
+        let visible: CGRect
+        if let clampFrame {
+            visible = clampFrame
+        } else {
+            let pointer = NSEvent.mouseLocation
+            visible = (NSScreen.screens.first { $0.frame.contains(pointer) } ?? NSScreen.main)?
+                .visibleFrame ?? CGRect(x: 0, y: 0, width: 1440, height: 900)
+        }
         panel.setFrameOrigin(PetGeometry.clamp(origin: origin, size: panel.frame.size, into: visible))
+    }
+
+    /// Visible frame of the screen the panel currently sits on.
+    func currentClampFrame() -> CGRect {
+        let anchor = panel?.frame.origin ?? NSEvent.mouseLocation
+        return NSScreen.screens.first { $0.visibleFrame.contains(anchor) }?.visibleFrame
+            ?? NSScreen.screens.first?.visibleFrame
+            ?? CGRect(x: 0, y: 0, width: 1440, height: 900)
     }
 
     /// Called when a drag ends so the next open reuses the position.

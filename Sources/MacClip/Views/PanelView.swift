@@ -10,7 +10,6 @@ struct PanelView: View {
 
     @FocusState private var searchFocused: Bool
     @State private var hoveredID: Int64?
-    @State private var dragStartOrigin: CGPoint?
     @State private var isHandleHovered = false
     @State private var toast: String?
     @State private var toastTask: Task<Void, Never>?
@@ -58,41 +57,31 @@ struct PanelView: View {
 
     // MARK: - Drag bar
 
-    /// Thin strip at the very top: drag it to move the panel. The position is
-    /// remembered, so the next open reuses it instead of re-centring.
+    /// Strip at the very top: drag it to move the panel. Uses AppKit's native
+    /// window-drag session underneath, so it cannot jitter.
     private var dragBar: some View {
         ZStack {
-            Color.clear
             Capsule()
-                .fill(Color.white.opacity(isHandleHovered ? 0.34 : 0.16))
-                .frame(width: 40, height: 3)
+                .fill(Color.primary.opacity(0.10))
+                .frame(width: 84, height: 18)
+
+            HStack(spacing: 3.5) {
+                ForEach(0..<3, id: \.self) { _ in
+                    Circle()
+                        .fill(Color.primary.opacity(0.45))
+                        .frame(width: 3.5, height: 3.5)
+                }
+            }
         }
         .frame(maxWidth: .infinity)
         .frame(height: DesignTokens.dragBarHeight)
         .contentShape(Rectangle())
-        .onHover { isHandleHovered = $0 }
-        .gesture(panelDragGesture)
-        .help("拖动这里移动面板")
-    }
-
-    private var panelDragGesture: some Gesture {
-        DragGesture(minimumDistance: 0, coordinateSpace: .global)
-            .onChanged { value in
-                if dragStartOrigin == nil {
-                    dragStartOrigin = PanelController.shared.panelOrigin
-                }
-                guard let start = dragStartOrigin else { return }
-                PanelController.shared.movePanel(
-                    to: CGPoint(
-                        x: start.x + value.translation.width,
-                        y: start.y - value.translation.height
-                    )
-                )
-            }
-            .onEnded { _ in
-                dragStartOrigin = nil
+        .overlay {
+            WindowDragHandle {
                 PanelController.shared.persistPanelOrigin()
             }
+            .help("拖动这里移动面板（位置会被记住）")
+        }
     }
 
     // MARK: - Header
