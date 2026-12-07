@@ -3,7 +3,7 @@ import PackageDescription
 
 let package = Package(
     name: "MacClip",
-    platforms: [.macOS("26.0")],
+    platforms: [.macOS("15.0")],
     products: [
         .executable(name: "MacClip", targets: ["MacClip"]),
         .executable(name: "clipcli", targets: ["clipcli"]),

@@ -259,7 +259,7 @@ struct PanelView: View {
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 7)
-        .glassEffect(.regular, in: .capsule)
+        .glassPill()
         .padding(.horizontal, 20)
     }
 

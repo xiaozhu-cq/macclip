@@ -25,6 +25,28 @@ macOS 菜单栏剪贴板历史工具。后台记录你复制过的文本、图�
 | 容量控制 | 默认最多 500 条 / 30 天，可在设置中调整；孤儿图片文件会自动清理 |
 | 开机启动 | 可选（`SMAppService`） |
 
+## 分享给别人用
+
+```bash
+./scripts/make-dmg.sh
+# -> dist/MacClip-1.0-macOS15-universal.dmg   (约 1.3 MB)
+```
+
+产物是 **通用二进制（Apple Silicon + Intel）**、**最低 macOS 15**，DMG 内含《第一次打开前请读我.txt》。
+
+对方需要做两件事：
+
+1. **放行 Gatekeeper**：本机没有 Apple 开发者证书，只能 ad-hoc 签名，对方首次打开会被拦。
+   - 图形方式：双击 → 被拦后打开「系统设置 → 隐私与安全性」→ 页面下方「仍要打开」→ 输密码 → 再点一次「打开」；
+   - 终端方式：`xattr -dr com.apple.quarantine /Applications/MacClip.app`
+2. **授权辅助功能**（每台机器独立授权）：系统设置 → 隐私与安全性 → 辅助功能 → 打开 MacClip 开关。
+
+> 想彻底免掉第一步（双击即开、无任何警告），需要 Apple Developer Program（99 美元/年）：
+> 用 Developer ID 证书签名 + `notarytool` 公证 + `stapler` 装订。脚本已预留位置，把证书导入钥匙串后
+> 改 `scripts/make-dmg.sh` 里的 `codesign` 身份并加公证步骤即可。
+
+已知限制：ad-hoc 签名下，**每发布一个新版本，对方（和本机）都需要重新打开一次辅助功能开关**，因为授权绑定二进制哈希。
+
 ## 构建
 
 需要 Xcode 26 及以上（Swift 6.3）。本项目是纯 SPM 工程，没有 `.xcodeproj`：
