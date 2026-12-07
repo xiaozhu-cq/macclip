@@ -29,8 +29,7 @@ cp Resources/Info.plist "$APP/Contents/Info.plist"
 printf 'APPL????' > "$APP/Contents/PkgInfo"
 [ -f Resources/AppIcon.icns ] && cp Resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
 
-# Ad-hoc signature (no Developer ID on this machine).
-codesign --force --sign - --timestamp=none "$APP" >/dev/null 2>&1
+"$ROOT/scripts/sign-app.sh" "$APP"
 
 cat > "$STAGE/第一次打开前请读我.txt" <<'TXT'
 MacClip — 菜单栏剪贴板历史工具

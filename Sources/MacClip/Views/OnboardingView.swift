@@ -144,6 +144,10 @@ struct OnboardingView: View {
                 .font(.system(size: 10))
                 .foregroundStyle(.tertiary)
             Spacer()
+            Button("稍后再说") {
+                onFinish()
+            }
+            .controlSize(.large)
             Button("开始使用") {
                 onFinish()
             }

@@ -8,6 +8,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // Menu-bar-only app: no Dock icon, no main window at launch.
         NSApp.setActivationPolicy(.accessory)
 
+        installMainMenu()
+
         ClipService.shared.start()
         PasteCoordinator.shared.refreshPermission()
 
@@ -140,6 +142,64 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let preset = HotkeyManager.Preset(rawValue: Preferences.hotkeyPreset) ?? .optionCommandV
         if !hotkey.register(preset: preset) {
             NSLog("MacClip: hotkey registration failed for %@", preset.rawValue)
+        }
+    }
+
+    // MARK: - Main menu
+
+    /// Without a main menu the app has no menu-bar commands at all while one of
+    /// its windows is active — and, more importantly, text fields lose ⌘C/⌘V/⌘A
+    /// because those come from an Edit menu.
+    private func installMainMenu() {
+        let mainMenu = NSMenu()
+
+        // App menu
+        let appItem = NSMenuItem()
+        mainMenu.addItem(appItem)
+        let appMenu = NSMenu()
+        appMenu.addItem(
+            withTitle: "关于 MacClip",
+            action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)),
+            keyEquivalent: ""
+        )
+        appMenu.addItem(.separator())
+        appMenu.addItem(withTitle: "欢迎向导…", action: #selector(showOnboarding), keyEquivalent: "")
+        appMenu.addItem(withTitle: "设置…", action: #selector(showSettings), keyEquivalent: ",")
+        appMenu.addItem(.separator())
+        appMenu.addItem(
+            withTitle: "退出 MacClip",
+            action: #selector(NSApplication.terminate(_:)),
+            keyEquivalent: "q"
+        )
+        appItem.submenu = appMenu
+
+        // Edit menu: drives the panel search field and the settings fields.
+        let editItem = NSMenuItem()
+        mainMenu.addItem(editItem)
+        let editMenu = NSMenu(title: "编辑")
+        editMenu.addItem(withTitle: "撤销", action: Selector(("undo:")), keyEquivalent: "z")
+        editMenu.addItem(withTitle: "重做", action: Selector(("redo:")), keyEquivalent: "Z")
+        editMenu.addItem(.separator())
+        editMenu.addItem(withTitle: "剪切", action: #selector(NSText.cut(_:)), keyEquivalent: "x")
+        editMenu.addItem(withTitle: "拷贝", action: #selector(NSText.copy(_:)), keyEquivalent: "c")
+        editMenu.addItem(withTitle: "粘贴", action: #selector(NSText.paste(_:)), keyEquivalent: "v")
+        editMenu.addItem(withTitle: "全选", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
+        editItem.submenu = editMenu
+
+        NSApp.mainMenu = mainMenu
+    }
+
+    @objc private func showOnboarding() {
+        // Menu actions always arrive on the main thread.
+        MainActor.assumeIsolated {
+            NSApp.activate(ignoringOtherApps: true)
+            OnboardingWindowController.shared.show()
+        }
+    }
+
+    @objc private func showSettings() {
+        MainActor.assumeIsolated {
+            SettingsWindowController.shared.show()
         }
     }
 }

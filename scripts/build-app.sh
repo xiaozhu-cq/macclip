@@ -24,11 +24,7 @@ if [ -f "$ROOT/Resources/AppIcon.icns" ]; then
   cp "$ROOT/Resources/AppIcon.icns" "$APP/Contents/Resources/AppIcon.icns"
 fi
 
-# Ad-hoc signature: enough to launch locally, not for distribution.
-codesign --force --sign - --timestamp=none "$APP" >/dev/null 2>&1 || {
-  echo "!! codesign failed" >&2
-  exit 1
-}
+"$ROOT/scripts/sign-app.sh" "$APP"
 
 echo "==> built $APP"
 codesign -dv "$APP" 2>&1 | grep -E "Identifier|Signature|Format" || true
