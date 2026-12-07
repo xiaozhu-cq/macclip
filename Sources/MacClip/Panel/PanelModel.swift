@@ -2,42 +2,48 @@ import Foundation
 import Observation
 import ClipCore
 
-/// Selection state for the panel list. Kept separate from `ClipService` so the
-/// panel can be re-shown without losing where the user was.
+/// Selection state for the panel list.
+///
+/// Selection is stored by **item id**, never by row index: the list changes
+/// underneath the panel (new captures arrive, search filters), and an index
+/// would then point at a different row — which used to leave two rows looking
+/// selected and made Enter paste the wrong entry.
 @MainActor
 @Observable
 final class PanelModel {
     static let shared = PanelModel()
 
-    var selectedIndex: Int = 0
+    private var state = SelectionState()
     var kindFilter: ClipKind?
 
+    var selectedID: Int64? { state.selectedID }
+
     func reset() {
-        selectedIndex = 0
+        state.clear()
         kindFilter = nil
     }
 
-    func clamp(count: Int) {
-        guard count > 0 else {
-            selectedIndex = 0
-            return
-        }
-        selectedIndex = min(max(0, selectedIndex), count - 1)
+    /// Keeps the current selection if it still exists, otherwise selects the
+    /// first visible row.
+    func sync(with items: [ClipItem]) {
+        state.sync(with: items.map(\.id))
     }
 
-    func move(by delta: Int, count: Int) {
-        guard count > 0 else { return }
-        selectedIndex = min(max(0, selectedIndex + delta), count - 1)
+    func select(_ item: ClipItem) {
+        state.select(item.id)
+    }
+
+    func index(in items: [ClipItem]) -> Int? {
+        state.index(in: items.map(\.id))
+    }
+
+    func move(by delta: Int, in items: [ClipItem]) {
+        state.move(by: delta, in: items.map(\.id))
     }
 
     /// Items visible with the current kind filter applied.
     func filtered(_ items: [ClipItem]) -> [ClipItem] {
         guard let kindFilter else { return items }
         return items.filter { $0.kind == kindFilter }
-    }
-
-    func select(_ index: Int, count: Int) {
-        guard count > 0 else { return }
-        selectedIndex = min(max(0, index), count - 1)
     }
 }

@@ -31,7 +31,7 @@ final class PanelController: NSObject, NSWindowDelegate {
         capturePreviousApp()
         PasteCoordinator.shared.refreshPermission()
 
-        PanelModel.shared.selectedIndex = 0
+        PanelModel.shared.reset()
         ClipService.shared.searchText = ""
         // Refresh from disk: history may have changed (CLI, other windows).
         ClipService.shared.reload()
@@ -114,16 +114,16 @@ final class PanelController: NSObject, NSWindowDelegate {
         let items = PanelModel.shared.filtered(ClipService.shared.items)
         guard !items.isEmpty else { return false }
 
-        PanelModel.shared.clamp(count: items.count)
-        let index = PanelModel.shared.selectedIndex
+        PanelModel.shared.sync(with: items)
+        let index = PanelModel.shared.index(in: items) ?? 0
         let command = event.modifierFlags.contains(.command)
 
         switch event.keyCode {
         case 126: // ↑
-            PanelModel.shared.move(by: -1, count: items.count)
+            PanelModel.shared.move(by: -1, in: items)
             return true
         case 125: // ↓
-            PanelModel.shared.move(by: 1, count: items.count)
+            PanelModel.shared.move(by: 1, in: items)
             return true
         case 36, 76: // Return / Enter
             guard items.indices.contains(index) else { return true }

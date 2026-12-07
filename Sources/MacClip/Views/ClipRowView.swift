@@ -6,6 +6,9 @@ import ClipCore
 struct ClipRowView: View {
     let item: ClipItem
     let isSelected: Bool
+    /// Pointer highlight only — deliberately does not change the selection, so
+    /// Enter always pastes the row highlighted by the keyboard.
+    var isHovered: Bool = false
 
     @State private var thumbnail: NSImage?
 
@@ -46,14 +49,15 @@ struct ClipRowView: View {
         .padding(.vertical, 7)
         .frame(height: 52)
         .background {
-            if isSelected {
-                RoundedRectangle(cornerRadius: DesignTokens.rowCorner, style: .continuous)
-                    .fill(Color.accentColor.opacity(0.22))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: DesignTokens.rowCorner, style: .continuous)
-                            .strokeBorder(Color.white.opacity(0.28), lineWidth: 0.5)
-                    )
-            }
+            RoundedRectangle(cornerRadius: DesignTokens.rowCorner, style: .continuous)
+                .fill(rowFill)
+                .overlay(
+                    RoundedRectangle(cornerRadius: DesignTokens.rowCorner, style: .continuous)
+                        .strokeBorder(
+                            Color.white.opacity(isSelected ? 0.28 : (isHovered ? 0.14 : 0)),
+                            lineWidth: 0.5
+                        )
+                )
         }
         .contentShape(RoundedRectangle(cornerRadius: DesignTokens.rowCorner, style: .continuous))
         .task(id: item.id) { loadThumbnailIfNeeded() }
@@ -64,6 +68,12 @@ struct ClipRowView: View {
             Button(item.isPinned ? "取消置顶" : "置顶") { ClipService.shared.togglePin(item) }
             Button("删除", role: .destructive) { ClipService.shared.delete(item) }
         }
+    }
+
+    private var rowFill: Color {
+        if isSelected { return Color.accentColor.opacity(0.22) }
+        if isHovered { return Color.white.opacity(0.07) }
+        return .clear
     }
 
     @ViewBuilder

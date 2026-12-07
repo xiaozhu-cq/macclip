@@ -9,6 +9,7 @@ struct PanelView: View {
     @Bindable private var coordinator = PasteCoordinator.shared
 
     @FocusState private var searchFocused: Bool
+    @State private var hoveredID: Int64?
     @State private var toast: String?
     @State private var toastTask: Task<Void, Never>?
 
@@ -34,10 +35,10 @@ struct PanelView: View {
         }
         .onAppear {
             searchFocused = true
-            model.clamp(count: items.count)
+            model.sync(with: items)
         }
-        .onChange(of: items.count) { _, newValue in
-            model.clamp(count: newValue)
+        .onChange(of: items.count) { _, _ in
+            model.sync(with: items)
         }
         .onChange(of: service.lastRejection) { _, newValue in
             guard let newValue else { return }
@@ -120,7 +121,8 @@ struct PanelView: View {
         let isActive = model.kindFilter == kind
         Button {
             model.kindFilter = kind
-            model.selectedIndex = 0
+            // Keep the selection on a row that is actually visible.
+            model.sync(with: model.filtered(service.items))
         } label: {
             Text(title)
                 .foregroundStyle(isActive ? Color.white : Color.secondary)
@@ -137,24 +139,44 @@ struct PanelView: View {
             ScrollViewReader { proxy in
                 ScrollView(.vertical) {
                     LazyVStack(spacing: 2) {
-                        ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
-                            ClipRowView(item: item, isSelected: index == model.selectedIndex)
-                                .id(index)
-                                .onTapGesture {
-                                    model.selectedIndex = index
-                                    PasteCoordinator.shared.paste(item)
-                                }
+                        ForEach(items) { item in
+                            ClipRowView(
+                                item: item,
+                                isSelected: item.id == model.selectedID,
+                                isHovered: hoveredID == item.id
+                            )
+                            .id(item.id)
+                            .onHover { hovering in
+                                hoveredID = hovering ? item.id : nil
+                            }
+                            .onTapGesture {
+                                model.select(item)
+                                PasteCoordinator.shared.paste(item)
+                            }
                         }
                     }
                     .padding(.horizontal, 6)
                     .padding(.vertical, 4)
                 }
                 .scrollIndicators(.never)
-                .onChange(of: model.selectedIndex) { _, newValue in
+                .onChange(of: model.selectedID) { _, newValue in
+                    guard let newValue else { return }
                     withAnimation(.easeOut(duration: 0.12)) {
                         proxy.scrollTo(newValue, anchor: .center)
                     }
                 }
+                .onChange(of: items.count) { _, _ in
+                    model.sync(with: items)
+                }
+                .onAppear {
+                    model.sync(with: items)
+                    if let id = model.selectedID {
+                        proxy.scrollTo(id, anchor: .top)
+                    }
+                }
+            }
+            .onHover { hovering in
+                if !hovering { hoveredID = nil }
             }
             .opacity(items.isEmpty ? 0 : 1)
 
