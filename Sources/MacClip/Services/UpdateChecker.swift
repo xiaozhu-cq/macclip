@@ -47,7 +47,13 @@ final class UpdateChecker {
         defer { isChecking = false }
 
         do {
-            let (data, response) = try await URLSession.shared.data(from: url)
+            // Update checks must never be answered from a cached manifest: raw
+            // CDNs serve it with max-age=300, which would keep telling users
+            // "up to date" for minutes after a release.
+            var request = URLRequest(url: url)
+            request.cachePolicy = .reloadIgnoringLocalAndRemoteCacheData
+            request.timeoutInterval = 15
+            let (data, response) = try await URLSession.shared.data(for: request)
             if let http = response as? HTTPURLResponse, !(200...299).contains(http.statusCode) {
                 throw URLError(.badServerResponse)
             }

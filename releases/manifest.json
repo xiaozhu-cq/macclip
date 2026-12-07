@@ -1,7 +1,7 @@
 {
   "version": "1.2",
   "url": "https://raw.githubusercontent.com/xiaozhu-cq/macclip/main/releases/MacClip-1.2-macOS15-universal.dmg",
-  "notes": "1.2：更新源地址改为内置（用户无需配置）；设置页只读展示；修复授权说明文案",
-  "size": 1572797,
-  "sha256": "429f65224eb466022374c89bed3b54c36806205bc570b698dbf6846e328f812a"
+  "notes": "1.2：更新源地址内置（用户无需配置）；修复更新检查缓存导致看不到新版；设置页只读展示",
+  "size": 1573869,
+  "sha256": "c90bd9391f7328a8d7bae412314ee530b142214b265cbb35633a477e78fa4e87"
 }
