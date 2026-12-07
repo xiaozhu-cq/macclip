@@ -46,5 +46,5 @@ JSON
 echo "==> dist/manifest.json"
 cat dist/manifest.json
 echo
-echo "把这个 manifest.json 和 $NAME 一起上传到 $BASE_URL，"
+echo "把这个 manifest.json 和 ${NAME} 一起上传到 ${BASE_URL}"
 echo "然后在 MacClip 设置 → 更新 里填 manifest.json 的完整地址。"

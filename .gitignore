@@ -4,3 +4,5 @@ build/
 *.xcuserstate
 .swiftpm/
 dist/
+
+# 分发产物（DMG 走 raw 下载，需要提交）
