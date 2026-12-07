@@ -69,6 +69,10 @@ swift scripts/make-icon.swift      # 写入 Resources/AppIcon.icns
 
 ## Dock 图标与桌面小宠物
 
+![小宠物三种状态](docs-pet-preview.png)
+
+![应用图标](docs-icon-preview.png)
+
 **Dock 图标**：应用常驻程序坞（也出现在 Cmd+Tab）。左键点击呼出剪贴板面板，右键有快捷菜单
 （打开面板 / 显示或隐藏小宠物 / 暂停记录 / 设置 / 退出）。不想要的话在「设置 → 外观」里关掉「在 Dock 中显示」，就回到纯菜单栏形态。
 
