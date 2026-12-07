@@ -99,6 +99,18 @@ struct SettingsView: View {
                     Spacer()
                 }
 
+                HStack {
+                    Button("重置面板位置") {
+                        PanelController.shared.resetPanelPosition()
+                    }
+                    Spacer()
+                }
+
+                Text("剪贴板面板可拖动顶部细条移动；默认屏幕居中，拖动后会记住位置。")
+                    .font(.caption2)
+                    .foregroundStyle(.tertiary)
+                    .fixedSize(horizontal: false, vertical: true)
+
                 Text("小宠物浮在窗口之上，可拖动；单击呼出面板，右键有菜单。")
                     .font(.caption2)
                     .foregroundStyle(.tertiary)

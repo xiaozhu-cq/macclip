@@ -69,6 +69,49 @@ struct PetGeometryTests {
     }
 }
 
+@Suite("Panel placement")
+struct PanelPlacementTests {
+    private let screen = CGRect(x: 0, y: 0, width: 1440, height: 900)
+    private let size = CGSize(width: 460, height: 560)
+
+    @Test("default placement is the screen centre")
+    func centered() {
+        let origin = PetGeometry.centeredOrigin(size: size, in: screen)
+        #expect(origin.x == 490)
+        #expect(origin.y == 170)
+    }
+
+    @Test("without a saved position the panel falls back to centre")
+    func missingFallsBackToCentre() {
+        let centre = PetGeometry.centeredOrigin(size: size, in: screen)
+        let restored = PetGeometry.restore(
+            saved: nil, size: size, screenFrames: [screen],
+            fallbackFrame: screen, whenMissing: centre
+        )
+        #expect(restored == centre)
+    }
+
+    @Test("a saved position is restored instead of centring")
+    func savedWins() {
+        let saved = CGPoint(x: 120, y: 300)
+        let restored = PetGeometry.restore(
+            saved: saved, size: size, screenFrames: [screen],
+            fallbackFrame: screen, whenMissing: PetGeometry.centeredOrigin(size: size, in: screen)
+        )
+        #expect(restored == saved)
+    }
+
+    @Test("a saved position off every screen falls back to centre")
+    func offscreenFallsBackToCentre() {
+        let centre = PetGeometry.centeredOrigin(size: size, in: screen)
+        let restored = PetGeometry.restore(
+            saved: CGPoint(x: 9999, y: 9999), size: size, screenFrames: [screen],
+            fallbackFrame: screen, whenMissing: centre
+        )
+        #expect(restored == centre)
+    }
+}
+
 @Suite("Capture announcement")
 struct CaptureAnnouncementTests {
     @Test("text and image read naturally")

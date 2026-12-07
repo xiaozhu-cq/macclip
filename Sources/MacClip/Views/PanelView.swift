@@ -10,6 +10,8 @@ struct PanelView: View {
 
     @FocusState private var searchFocused: Bool
     @State private var hoveredID: Int64?
+    @State private var dragStartOrigin: CGPoint?
+    @State private var isHandleHovered = false
     @State private var toast: String?
     @State private var toastTask: Task<Void, Never>?
 
@@ -18,6 +20,7 @@ struct PanelView: View {
     var body: some View {
         GlassSurface {
             VStack(spacing: 0) {
+                dragBar
                 header
                 divider
                 content
@@ -51,6 +54,45 @@ struct PanelView: View {
         .onExitCommand {
             PanelController.shared.hide()
         }
+    }
+
+    // MARK: - Drag bar
+
+    /// Thin strip at the very top: drag it to move the panel. The position is
+    /// remembered, so the next open reuses it instead of re-centring.
+    private var dragBar: some View {
+        ZStack {
+            Color.clear
+            Capsule()
+                .fill(Color.white.opacity(isHandleHovered ? 0.34 : 0.16))
+                .frame(width: 40, height: 3)
+        }
+        .frame(maxWidth: .infinity)
+        .frame(height: DesignTokens.dragBarHeight)
+        .contentShape(Rectangle())
+        .onHover { isHandleHovered = $0 }
+        .gesture(panelDragGesture)
+        .help("拖动这里移动面板")
+    }
+
+    private var panelDragGesture: some Gesture {
+        DragGesture(minimumDistance: 0, coordinateSpace: .global)
+            .onChanged { value in
+                if dragStartOrigin == nil {
+                    dragStartOrigin = PanelController.shared.panelOrigin
+                }
+                guard let start = dragStartOrigin else { return }
+                PanelController.shared.movePanel(
+                    to: CGPoint(
+                        x: start.x + value.translation.width,
+                        y: start.y - value.translation.height
+                    )
+                )
+            }
+            .onEnded { _ in
+                dragStartOrigin = nil
+                PanelController.shared.persistPanelOrigin()
+            }
     }
 
     // MARK: - Header
@@ -112,7 +154,7 @@ struct PanelView: View {
             }
         }
         .padding(.horizontal, DesignTokens.hPadding)
-        .padding(.top, 14)
+        .padding(.top, 4)
         .padding(.bottom, 10)
     }
 

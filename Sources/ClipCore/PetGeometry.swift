@@ -87,8 +87,26 @@ public enum PetGeometry {
         screenFrames: [CGRect],
         fallbackFrame: CGRect
     ) -> CGPoint {
+        restore(
+            saved: saved,
+            size: size,
+            screenFrames: screenFrames,
+            fallbackFrame: fallbackFrame,
+            whenMissing: defaultOrigin(size: size, in: fallbackFrame)
+        )
+    }
+
+    /// Restores a saved origin, or uses `whenMissing` (clamped) when there is no
+    /// usable saved position. Used by the clip panel, which defaults to center.
+    public static func restore(
+        saved: CGPoint?,
+        size: CGSize,
+        screenFrames: [CGRect],
+        fallbackFrame: CGRect,
+        whenMissing: CGPoint
+    ) -> CGPoint {
         guard let saved else {
-            return defaultOrigin(size: size, in: fallbackFrame)
+            return clamp(origin: whenMissing, size: size, into: fallbackFrame)
         }
 
         // Prefer the screen whose visible frame contains the saved point.
@@ -99,6 +117,14 @@ public enum PetGeometry {
         if let host = screenFrames.first(where: { $0.intersects(CGRect(origin: saved, size: size)) }) {
             return clamp(origin: saved, size: size, into: host)
         }
-        return defaultOrigin(size: size, in: fallbackFrame)
+        return clamp(origin: whenMissing, size: size, into: fallbackFrame)
+    }
+
+    /// Centred in `frame` — the clip panel's default resting place.
+    public static func centeredOrigin(size: CGSize, in frame: CGRect) -> CGPoint {
+        CGPoint(
+            x: frame.midX - size.width / 2,
+            y: frame.midY - size.height / 2
+        )
     }
 }

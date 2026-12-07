@@ -1,7 +1,7 @@
 {
-  "version": "1.3",
-  "url": "https://raw.githubusercontent.com/xiaozhu-cq/macclip/main/releases/MacClip-1.3-macOS15-universal.dmg",
-  "notes": "1.3：新增 Dock 图标与桌面小宠物（软边发光形象、呼吸/眨眼/复制气泡，可拖拽）",
-  "size": 1445875,
-  "sha256": "74fec68a890bee20ef495bb0facb6fc82dd07a643cf6c294bd7555cd79aa27b4"
+  "version": "1.4",
+  "url": "https://raw.githubusercontent.com/xiaozhu-cq/macclip/main/releases/MacClip-1.4-macOS15-universal.dmg",
+  "notes": "1.4：面板支持拖动、默认屏幕居中并记住上次位置；重置面板位置入口",
+  "size": 1465561,
+  "sha256": "3ce93393f1c410cb37b98b9334e1b3f98d6f6976ea7e8e15c6d601d3a0d9f1f5"
 }

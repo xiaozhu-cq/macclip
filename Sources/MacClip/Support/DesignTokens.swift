@@ -3,7 +3,8 @@ import ClipCore
 
 enum DesignTokens {
     static let panelWidth: CGFloat = 460
-    static let panelHeight: CGFloat = 560
+    static let panelHeight: CGFloat = 582
+    static let dragBarHeight: CGFloat = 22
     static let panelCorner: CGFloat = 20
     static let rowCorner: CGFloat = 10
     static let hPadding: CGFloat = 12

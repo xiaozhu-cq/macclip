@@ -70,7 +70,11 @@ final class PanelController: NSObject, NSWindowDelegate {
     private func ensurePanel() -> ClipPanel {
         if let panel { return panel }
 
-        let panel = ClipPanel(contentRect: NSRect(x: 0, y: 0, width: 460, height: 560))
+        let panel = ClipPanel(contentRect: NSRect(
+            x: 0, y: 0,
+            width: DesignTokens.panelWidth,
+            height: DesignTokens.panelHeight
+        ))
 
         // Round the hosting layer as well: SwiftUI's `clipShape` does not always
         // clip NSView-backed children (the vibrancy view), which otherwise leaves
@@ -166,23 +170,53 @@ final class PanelController: NSObject, NSWindowDelegate {
 
     // MARK: - Positioning
 
-    /// Places the panel near the pointer, clamped to the screen that contains it.
+    /// Restores the last dragged position, or centres the panel on the screen
+    /// under the pointer when it has never been moved.
     private func position(_ panel: ClipPanel) {
+        let size = panel.frame.size
         let pointer = NSEvent.mouseLocation
         let screen = NSScreen.screens.first { $0.frame.contains(pointer) } ?? NSScreen.main
-        let size = panel.frame.size
+        let visible = screen?.visibleFrame ?? CGRect(x: 0, y: 0, width: 1440, height: 900)
 
-        var origin = CGPoint(x: pointer.x - size.width / 2, y: pointer.y - size.height - 12)
-
-        if let visible = screen?.visibleFrame {
-            let margin: CGFloat = 8
-            origin.x = min(max(visible.minX + margin, origin.x), visible.maxX - size.width - margin)
-            if origin.y < visible.minY + margin {
-                origin.y = min(pointer.y + 12, visible.maxY - size.height - margin)
-            }
-            origin.y = max(origin.y, visible.minY + margin)
-        }
-
+        let centered = PetGeometry.centeredOrigin(size: size, in: visible)
+        let origin = PetGeometry.restore(
+            saved: Preferences.panelOrigin,
+            size: size,
+            screenFrames: NSScreen.screens.map(\.visibleFrame),
+            fallbackFrame: visible,
+            whenMissing: centered
+        )
         panel.setFrameOrigin(origin)
+    }
+
+    // MARK: - Dragging
+
+    var panelOrigin: CGPoint {
+        panel?.frame.origin ?? .zero
+    }
+
+    /// Moves the panel during a drag, keeping it on screen.
+    func movePanel(to origin: CGPoint) {
+        guard let panel else { return }
+        let pointer = NSEvent.mouseLocation
+        let visible = (NSScreen.screens.first { $0.frame.contains(pointer) } ?? NSScreen.main)?
+            .visibleFrame ?? CGRect(x: 0, y: 0, width: 1440, height: 900)
+        panel.setFrameOrigin(PetGeometry.clamp(origin: origin, size: panel.frame.size, into: visible))
+    }
+
+    /// Called when a drag ends so the next open reuses the position.
+    func persistPanelOrigin() {
+        guard let panel else { return }
+        Preferences.panelOrigin = panel.frame.origin
+    }
+
+    /// Clears the saved position; the next open is centred again.
+    func resetPanelPosition() {
+        Preferences.panelOrigin = nil
+        guard let panel, panel.isVisible else { return }
+        let pointer = NSEvent.mouseLocation
+        let visible = (NSScreen.screens.first { $0.frame.contains(pointer) } ?? NSScreen.main)?
+            .visibleFrame ?? CGRect(x: 0, y: 0, width: 1440, height: 900)
+        panel.setFrameOrigin(PetGeometry.centeredOrigin(size: panel.frame.size, in: visible))
     }
 }

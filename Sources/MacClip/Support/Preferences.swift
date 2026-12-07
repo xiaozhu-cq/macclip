@@ -36,6 +36,31 @@ enum Preferences {
     }
 
     static let hotkeyDidChange = Notification.Name("MacClipHotkeyDidChange")
+
+    // MARK: - Clip panel position
+
+    static let panelOriginXKey = "panelOriginX"
+    static let panelOriginYKey = "panelOriginY"
+
+    /// Saved panel origin; `nil` means "never dragged" → open centred.
+    static var panelOrigin: CGPoint? {
+        get {
+            guard UserDefaults.standard.object(forKey: panelOriginXKey) != nil else { return nil }
+            return CGPoint(
+                x: UserDefaults.standard.double(forKey: panelOriginXKey),
+                y: UserDefaults.standard.double(forKey: panelOriginYKey)
+            )
+        }
+        set {
+            guard let newValue else {
+                UserDefaults.standard.removeObject(forKey: panelOriginXKey)
+                UserDefaults.standard.removeObject(forKey: panelOriginYKey)
+                return
+            }
+            UserDefaults.standard.set(Double(newValue.x), forKey: panelOriginXKey)
+            UserDefaults.standard.set(Double(newValue.y), forKey: panelOriginYKey)
+        }
+    }
     static let dockIconDidChange = Notification.Name("MacClipDockIconDidChange")
 
     // MARK: - Dock icon & pet
