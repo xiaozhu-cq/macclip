@@ -36,6 +36,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         let arguments = CommandLine.arguments
 
+        if arguments.contains("--check-update") {
+            Task {
+                await UpdateChecker.shared.check(auto: false)
+                let checker = UpdateChecker.shared
+                print("current=\(checker.currentVersion)")
+                print("available=\(checker.available?.version ?? "-")")
+                print("url=\(checker.available?.url ?? "-")")
+                print("error=\(checker.lastError ?? "-")")
+                exit(0)
+            }
+            return
+        }
+
         if arguments.contains("--ax-prompt") {
             NSLog("MacClip: reset=%@", String(describing: AccessibilityGate.resetApproval()))
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
@@ -59,6 +72,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             exit(0)
         }
 
+        if let flagIndex = arguments.firstIndex(of: "--snapshot-onboarding") {
+            let path = arguments[flagIndex + 1]
+            DispatchQueue.main.asyncAfter(deadline: .now() + 4) { exit(0) }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+                SnapshotWriter.writeOnboarding(to: path) { exit(0) }
+            }
+            return
+        }
+
         // Renders the panel to a PNG for visual verification (`--snapshot <path>`).
         if let flagIndex = arguments.firstIndex(of: "--snapshot"), arguments.count > flagIndex + 1 {
             let path = arguments[flagIndex + 1]
@@ -76,6 +98,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
             return
         }
+
+        // First launch: explain the hotkey and the Accessibility requirement.
+        if !Preferences.didCompleteOnboarding {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.9) {
+                OnboardingWindowController.shared.show()
+            }
+        }
+
+        // Silent daily check when a feed URL is configured.
+        Task { await UpdateChecker.shared.check(auto: true) }
 
         if arguments.contains("--demo-panel") {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {

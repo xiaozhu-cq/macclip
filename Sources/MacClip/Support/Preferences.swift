@@ -36,4 +36,27 @@ enum Preferences {
     }
 
     static let hotkeyDidChange = Notification.Name("MacClipHotkeyDidChange")
+
+    // MARK: - Updates & onboarding
+
+    static let updateFeedURLKey = "updateFeedURL"
+    static let lastUpdateCheckKey = "lastUpdateCheck"
+    static let didCompleteOnboardingKey = "didCompleteOnboarding"
+
+    /// JSON manifest:
+    /// {"version":"1.1","url":"https://…/MacClip-1.1.dmg","notes":"可选说明"}
+    static var updateFeedURL: String {
+        get { UserDefaults.standard.string(forKey: updateFeedURLKey) ?? "" }
+        set { UserDefaults.standard.set(newValue, forKey: updateFeedURLKey) }
+    }
+
+    static var lastUpdateCheck: Date? {
+        get { UserDefaults.standard.object(forKey: lastUpdateCheckKey) as? Date }
+        set { UserDefaults.standard.set(newValue, forKey: lastUpdateCheckKey) }
+    }
+
+    static var didCompleteOnboarding: Bool {
+        get { UserDefaults.standard.bool(forKey: didCompleteOnboardingKey) }
+        set { UserDefaults.standard.set(newValue, forKey: didCompleteOnboardingKey) }
+    }
 }

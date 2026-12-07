@@ -11,19 +11,34 @@ enum SnapshotWriter {
     private static var window: NSWindow?
 
     static func writePanel(to path: String, completion: @escaping () -> Void) {
-        let size = NSSize(width: DesignTokens.panelWidth, height: DesignTokens.panelHeight)
+        write(rootView: AnyView(debugStack()), size: NSSize(width: DesignTokens.panelWidth, height: DesignTokens.panelHeight), to: path, completion: completion)
+    }
+
+    static func writeOnboarding(to path: String, completion: @escaping () -> Void) {
+        write(rootView: AnyView(onboardingStack()), size: NSSize(width: 520, height: 540), to: path, completion: completion)
+    }
+
+    private static func debugStack() -> some View {
         // Force a light appearance on a white backdrop: the real panel sits on
         // vibrancy, which cannot be captured offscreen, so this keeps text legible.
-        let debug = ZStack {
+        ZStack {
             LinearGradient(colors: [Color(red: 0.36, green: 0.30, blue: 0.78),
                                     Color(red: 0.16, green: 0.52, blue: 0.80),
                                     Color(red: 0.16, green: 0.70, blue: 0.66)],
                            startPoint: .topLeading, endPoint: .bottomTrailing)
             PanelView()
         }
-        .frame(width: size.width, height: size.height)
+        .frame(width: DesignTokens.panelWidth, height: DesignTokens.panelHeight)
         .environment(\.colorScheme, .dark)
-        let hosting = NSHostingView(rootView: debug)
+    }
+
+    private static func onboardingStack() -> some View {
+        OnboardingView(onFinish: {})
+            .environment(\.colorScheme, .dark)
+    }
+
+    static func write(rootView: AnyView, size: NSSize, to path: String, completion: @escaping () -> Void) {
+        let hosting = NSHostingView(rootView: rootView)
         // Mirror the panel's real layer clipping so the snapshot shows the
         // same rounded shape users see.
         hosting.wantsLayer = true

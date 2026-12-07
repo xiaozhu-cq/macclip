@@ -6,6 +6,7 @@ import ClipCore
 struct MacClipApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @Bindable private var service = ClipService.shared
+    @Bindable private var updates = UpdateChecker.shared
 
     var body: some Scene {
         MenuBarExtra("MacClip", systemImage: service.isPaused ? "pause.circle" : "list.clipboard") {
@@ -20,6 +21,22 @@ struct MacClipApp: App {
 
             Button("清空历史（保留置顶）") {
                 service.clearAll(keepPinned: true)
+            }
+
+            Divider()
+
+            Button("欢迎向导…") {
+                OnboardingWindowController.shared.show()
+            }
+
+            if let update = updates.available {
+                Button("发现新版本 \(update.version) — 点击下载") {
+                    updates.openDownload()
+                }
+            } else {
+                Button("检查更新…") {
+                    Task { await updates.checkInteractively() }
+                }
             }
 
             Divider()

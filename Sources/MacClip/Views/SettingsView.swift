@@ -13,6 +13,8 @@ struct SettingsView: View {
     @State private var launchAtLogin = false
     @State private var launchAtLoginError: String?
     @State private var cdhash = "-"
+    @Bindable private var updates = UpdateChecker.shared
+    @AppStorage(Preferences.updateFeedURLKey) private var updateFeedURL = ""
     @State private var isVisible = false
 
     var body: some View {
@@ -106,6 +108,36 @@ struct SettingsView: View {
                     .font(.caption2)
                     .foregroundStyle(.secondary)
                     .textSelection(.enabled)
+            }
+
+            Section("更新") {
+                TextField("更新源地址（JSON 清单 URL）", text: $updateFeedURL)
+                    .textFieldStyle(.roundedBorder)
+
+                HStack {
+                    Button("立即检查") {
+                        Task { await updates.checkInteractively() }
+                    }
+                    if let update = updates.available {
+                        Button("下载 \(update.version)") {
+                            updates.openDownload()
+                        }
+                    }
+                    Spacer()
+                    Text("当前 v\(updates.currentVersion)")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+
+                if let checked = updates.lastChecked {
+                    Text("上次检查：\(checked.formatted(date: .abbreviated, time: .shortened))")
+                        .font(.caption2)
+                        .foregroundStyle(.tertiary)
+                }
+                Text("清单格式：{\"version\":\"1.1\",\"url\":\"https://…/MacClip.dmg\",\"notes\":\"说明\"}。留空则不检查。")
+                    .font(.caption2)
+                    .foregroundStyle(.tertiary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
 
             Section("诊断") {
