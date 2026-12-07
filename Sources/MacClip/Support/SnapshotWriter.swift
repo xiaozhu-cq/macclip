@@ -1,5 +1,6 @@
 import AppKit
 import SwiftUI
+import ClipCore
 
 /// Renders the panel into a PNG without needing Screen Recording permission.
 /// Used for visual verification during development (`--snapshot <path>`).
@@ -37,6 +38,37 @@ enum SnapshotWriter {
               size: NSSize(width: 460, height: 1010),
               to: path,
               completion: completion)
+    }
+
+    /// Renders the pet in idle / blink / bubble states for visual review.
+    static func writePet(to path: String, completion: @escaping () -> Void) {
+        let view = ZStack {
+            LinearGradient(colors: [Color(white: 0.97), Color(white: 0.85)],
+                           startPoint: .top, endPoint: .bottom)
+
+            HStack(alignment: .bottom, spacing: 26) {
+                petCell(title: "静息", bubble: nil, blink: false)
+                petCell(title: "眨眼", bubble: nil, blink: true)
+                petCell(title: "复制提示", bubble: "已复制文本", blink: false)
+            }
+            .padding(22)
+        }
+        .frame(width: 520, height: 300)
+        .environment(\.colorScheme, .dark)
+
+        write(rootView: AnyView(view), size: NSSize(width: 520, height: 300), to: path, completion: completion)
+    }
+
+    private static func petCell(title: String, bubble: String?, blink: Bool) -> some View {
+        VStack(spacing: 4) {
+            if let bubble {
+                PetBubble(text: bubble, width: PetSize.medium.bodyWidth)
+            }
+            PetCharacter(bodyWidth: PetSize.medium.bodyWidth, blink: blink)
+            Text(title)
+                .font(.system(size: 9))
+                .foregroundStyle(.secondary)
+        }
     }
 
     private static func onboardingStack() -> some View {

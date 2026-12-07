@@ -14,6 +14,7 @@ struct SettingsView: View {
     @State private var launchAtLoginError: String?
     @State private var cdhash = "-"
     @Bindable private var updates = UpdateChecker.shared
+    @Bindable private var pet = PetController.shared
     @State private var isVisible = false
 
     var body: some View {
@@ -77,6 +78,39 @@ struct SettingsView: View {
                     .font(.caption2)
                     .foregroundStyle(.tertiary)
                     .fixedSize(horizontal: false, vertical: true)
+            }
+
+            Section("外观") {
+                Toggle("显示桌面小宠物", isOn: $pet.visibility)
+
+                Picker("小宠物大小", selection: $pet.sizeSetting) {
+                    ForEach(PetSize.allCases, id: \.self) { size in
+                        Text(size.title).tag(size)
+                    }
+                }
+                .pickerStyle(.segmented)
+                .disabled(!pet.isVisible)
+
+                HStack {
+                    Button("重置位置") { pet.resetPosition() }
+                        .disabled(!pet.isVisible)
+                    Button("预览气泡") { pet.announce(kind: .text, count: 1) }
+                        .disabled(!pet.isVisible)
+                    Spacer()
+                }
+
+                Text("小宠物浮在窗口之上，可拖动；单击呼出面板，右键有菜单。")
+                    .font(.caption2)
+                    .foregroundStyle(.tertiary)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                Toggle("在 Dock 中显示", isOn: Binding(
+                    get: { Preferences.showDockIcon },
+                    set: { newValue in
+                        Preferences.showDockIcon = newValue
+                        NotificationCenter.default.post(name: Preferences.dockIconDidChange, object: nil)
+                    }
+                ))
             }
 
             Section("启动") {

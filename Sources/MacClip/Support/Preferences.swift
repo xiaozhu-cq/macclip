@@ -36,6 +36,27 @@ enum Preferences {
     }
 
     static let hotkeyDidChange = Notification.Name("MacClipHotkeyDidChange")
+    static let dockIconDidChange = Notification.Name("MacClipDockIconDidChange")
+
+    // MARK: - Dock icon & pet
+
+    /// Dock icon is on by default; keeping it configurable lets people go back to
+    /// a menu-bar-only setup.
+    static var showDockIcon: Bool {
+        get {
+            guard UserDefaults.standard.object(forKey: PreferencesKey.showDockIcon) != nil else { return true }
+            return UserDefaults.standard.bool(forKey: PreferencesKey.showDockIcon)
+        }
+        set { UserDefaults.standard.set(newValue, forKey: PreferencesKey.showDockIcon) }
+    }
+
+    static var petVisible: Bool {
+        get {
+            guard UserDefaults.standard.object(forKey: PreferencesKey.petVisible) != nil else { return true }
+            return UserDefaults.standard.bool(forKey: PreferencesKey.petVisible)
+        }
+        set { UserDefaults.standard.set(newValue, forKey: PreferencesKey.petVisible) }
+    }
 
     // MARK: - Updates & onboarding
 

@@ -93,10 +93,23 @@ final class ClipService {
         }
         lastRejection = nil
 
+        let kind = payload.kind
+        let count = CaptureAnnouncement.count(for: payload)
         engine.insert(payload, sourceApp: source, retention: retention, query: currentQuery) { [weak self] snapshot, failure in
             guard let self else { return }
             self.apply(snapshot)
-            if let failure { self.errorMessage = failure }
+            if let failure {
+                self.errorMessage = failure
+            } else {
+                NotificationCenter.default.post(
+                    name: .macClipDidCapture,
+                    object: nil,
+                    userInfo: [
+                        CaptureNotificationKey.kind: kind,
+                        CaptureNotificationKey.count: count,
+                    ]
+                )
+            }
         }
     }
 

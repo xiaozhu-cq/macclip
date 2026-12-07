@@ -7,6 +7,7 @@ struct MacClipApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @Bindable private var service = ClipService.shared
     @Bindable private var updates = UpdateChecker.shared
+    @Bindable private var pet = PetController.shared
 
     var body: some Scene {
         MenuBarExtra("MacClip", systemImage: service.isPaused ? "pause.circle" : "list.clipboard") {
@@ -22,6 +23,18 @@ struct MacClipApp: App {
             Button("清空历史（保留置顶）") {
                 service.clearAll(keepPinned: true)
             }
+
+            Divider()
+
+            Toggle("显示小宠物", isOn: $pet.visibility)
+
+            Toggle("在 Dock 中显示", isOn: Binding(
+                get: { Preferences.showDockIcon },
+                set: { newValue in
+                    Preferences.showDockIcon = newValue
+                    NotificationCenter.default.post(name: Preferences.dockIconDidChange, object: nil)
+                }
+            ))
 
             Divider()
 

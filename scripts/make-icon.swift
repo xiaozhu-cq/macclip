@@ -1,88 +1,91 @@
 import AppKit
 import Foundation
 
-// Generates Resources/AppIcon.icns: a glassy rounded tile with a clipboard glyph.
+// Generates Resources/AppIcon.icns from the MacClip mascot: a soft-edged blue
+// blob with dash eyes, matching the desktop pet.
+//
 // Run with: swift scripts/make-icon.swift
-// Requires an AppKit-capable session (this CLI runs headless but AppKit drawing works).
 
 let root = URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
 let iconset = root.appendingPathComponent(".build/AppIcon.iconset", isDirectory: true)
-try? FileManager.default.removeItem(at: iconset)
-try FileManager.default.createDirectory(at: iconset, withIntermediateDirectories: true)
 
 func drawIcon(size: CGFloat) -> NSImage {
     let image = NSImage(size: NSSize(width: size, height: size))
     image.lockFocus()
     defer { image.unlockFocus() }
 
-    let inset = size * 0.09
-    let rect = NSRect(x: inset, y: inset, width: size - inset * 2, height: size - inset * 2)
-    let radius = rect.width * 0.235
-    let path = NSBezierPath(roundedRect: rect, xRadius: radius, yRadius: radius)
+    let inset = size * 0.06
+    let plate = NSRect(x: inset, y: inset, width: size - inset * 2, height: size - inset * 2)
+    let plateRadius = plate.width * 0.225
+    let platePath = NSBezierPath(roundedRect: plate, xRadius: plateRadius, yRadius: plateRadius)
 
-    // Glassy gradient body.
-    let gradient = NSGradient(colors: [
-        NSColor(srgbRed: 0.44, green: 0.36, blue: 0.95, alpha: 1.0),
-        NSColor(srgbRed: 0.18, green: 0.55, blue: 0.90, alpha: 1.0),
-        NSColor(srgbRed: 0.12, green: 0.74, blue: 0.70, alpha: 1.0),
+    // Light plate so the character reads on both light and dark Dock backgrounds.
+    let plateGradient = NSGradient(colors: [
+        NSColor(srgbRed: 0.99, green: 0.99, blue: 1.00, alpha: 1.0),
+        NSColor(srgbRed: 0.93, green: 0.95, blue: 1.00, alpha: 1.0),
     ])
-    gradient?.draw(in: path, angle: -60)
+    plateGradient?.draw(in: platePath, angle: -90)
 
-    // Specular sheen on the upper half.
+    NSColor.white.withAlphaComponent(0.7).setStroke()
+    platePath.lineWidth = max(0.6, size * 0.004)
+    platePath.stroke()
+
+    // Character: slightly taller than wide, centred.
+    let bodyW = plate.width * 0.56
+    let bodyH = bodyW * 1.10
+    let bodyRect = NSRect(
+        x: plate.midX - bodyW / 2,
+        y: plate.midY - bodyH / 2 - plate.height * 0.01,
+        width: bodyW,
+        height: bodyH
+    )
+    let bodyRadius = bodyH * 0.40
+    let bodyPath = NSBezierPath(roundedRect: bodyRect, xRadius: bodyRadius, yRadius: bodyRadius)
+
+    let bodyGradient = NSGradient(colors: [
+        NSColor(srgbRed: 0.42, green: 0.62, blue: 1.00, alpha: 1.0),
+        NSColor(srgbRed: 0.24, green: 0.39, blue: 0.95, alpha: 1.0),
+    ])
+
+    // Soft glow via NSShadow: a real Gaussian falloff, no stepped rings.
+    let glowColor = NSColor(srgbRed: 0.30, green: 0.47, blue: 1.00, alpha: 1.0)
+    for (blur, alpha) in [(bodyW * 0.20, 0.32), (bodyW * 0.075, 0.55)] {
+        NSGraphicsContext.saveGraphicsState()
+        let shadow = NSShadow()
+        shadow.shadowColor = glowColor.withAlphaComponent(alpha)
+        shadow.shadowBlurRadius = blur
+        shadow.shadowOffset = .zero
+        shadow.set()
+        glowColor.withAlphaComponent(0.001).setFill()
+        bodyPath.fill()
+        NSGraphicsContext.restoreGraphicsState()
+    }
+
+    bodyGradient?.draw(in: bodyPath, angle: -90)
+
+    // Top sheen.
     NSGraphicsContext.saveGraphicsState()
-    path.addClip()
+    bodyPath.addClip()
     let sheen = NSGradient(colors: [
-        NSColor.white.withAlphaComponent(0.42),
+        NSColor.white.withAlphaComponent(0.16),
         NSColor.white.withAlphaComponent(0.0),
     ])
-    sheen?.draw(in: NSRect(x: rect.minX, y: rect.midY, width: rect.width, height: rect.height / 2), angle: -90)
+    sheen?.draw(
+        in: NSRect(x: bodyRect.minX, y: bodyRect.midY, width: bodyRect.width, height: bodyRect.height / 2),
+        angle: -90
+    )
     NSGraphicsContext.restoreGraphicsState()
 
-    // Hairline rim.
-    NSColor.white.withAlphaComponent(0.45).setStroke()
-    let rim = NSBezierPath(roundedRect: rect.insetBy(dx: 0.5, dy: 0.5), xRadius: radius, yRadius: radius)
-    rim.lineWidth = max(1, size * 0.006)
-    rim.stroke()
-
-    // Clipboard sheet.
-    let sheetW = rect.width * 0.46
-    let sheetH = rect.height * 0.56
-    let sheet = NSRect(
-        x: rect.midX - sheetW / 2,
-        y: rect.midY - sheetH / 2 - rect.height * 0.02,
-        width: sheetW,
-        height: sheetH
-    )
-    let sheetPath = NSBezierPath(roundedRect: sheet, xRadius: sheetW * 0.16, yRadius: sheetW * 0.16)
-    NSColor.white.withAlphaComponent(0.94).setFill()
-    sheetPath.fill()
-
-    // Clip at the top of the sheet.
-    let clipW = sheetW * 0.52
-    let clipH = sheetH * 0.13
-    let clipRect = NSRect(
-        x: sheet.midX - clipW / 2,
-        y: sheet.maxY - clipH * 0.55,
-        width: clipW,
-        height: clipH
-    )
-    let clipPath = NSBezierPath(roundedRect: clipRect, xRadius: clipH * 0.45, yRadius: clipH * 0.45)
-    NSColor(srgbRed: 0.16, green: 0.42, blue: 0.78, alpha: 1.0).setFill()
-    clipPath.fill()
-
-    // Text lines inside the sheet.
-    NSColor(srgbRed: 0.24, green: 0.34, blue: 0.55, alpha: 0.85).setFill()
-    let lineHeight = max(1.5, size * 0.018)
-    for index in 0..<3 {
-        let widthFactor: CGFloat = index == 2 ? 0.52 : 0.68
-        let lineW = sheetW * widthFactor
-        let lineRect = NSRect(
-            x: sheet.minX + sheetW * 0.16,
-            y: sheet.minY + sheetH * (0.30 + CGFloat(2 - index) * 0.18),
-            width: lineW,
-            height: lineHeight
-        )
-        NSBezierPath(roundedRect: lineRect, xRadius: lineHeight / 2, yRadius: lineHeight / 2).fill()
+    // Dash eyes.
+    let eyeW = bodyW * 0.15
+    let eyeH = max(size * 0.012, bodyW * 0.035)
+    let gap = bodyW * 0.20
+    let eyeY = bodyRect.midY - eyeH / 2
+    NSColor.white.withAlphaComponent(0.96).setFill()
+    for offset in [-1.0, 1.0] {
+        let x = bodyRect.midX + CGFloat(offset) * (eyeW + gap) / 2 - eyeW / 2
+        let eye = NSRect(x: x, y: eyeY, width: eyeW, height: eyeH)
+        NSBezierPath(roundedRect: eye, xRadius: eyeH / 2, yRadius: eyeH / 2).fill()
     }
 
     return image
@@ -109,9 +112,14 @@ func pngData(_ image: NSImage, pixelSize: Int) -> Data? {
     return rep.representation(using: .png, properties: [:])
 }
 
-// iconutil wants a matching set; regenerate cleanly for the standard sizes.
 try? FileManager.default.removeItem(at: iconset)
 try FileManager.default.createDirectory(at: iconset, withIntermediateDirectories: true)
+
+// Preview PNG for inspection.
+if let data = pngData(drawIcon(size: 1024), pixelSize: 1024) {
+    try data.write(to: root.appendingPathComponent(".build/icon-preview.png"))
+}
+
 for base in [16, 32, 128, 256, 512] {
     let image = drawIcon(size: CGFloat(base))
     if let data = pngData(image, pixelSize: base) {
@@ -124,7 +132,10 @@ for base in [16, 32, 128, 256, 512] {
 
 let process = Process()
 process.executableURL = URL(fileURLWithPath: "/usr/bin/iconutil")
-process.arguments = ["-c", "icns", iconset.path, "-o", root.appendingPathComponent("Resources/AppIcon.icns").path]
+process.arguments = [
+    "-c", "icns", iconset.path,
+    "-o", root.appendingPathComponent("Resources/AppIcon.icns").path,
+]
 try process.run()
 process.waitUntilExit()
-print(process.terminationStatus == 0 ? "AppIcon.icns written" : "iconutil failed: \(process.terminationStatus)")
+print(process.terminationStatus == 0 ? "AppIcon.icns written" : "iconutil failed")

@@ -11,13 +11,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        // Menu-bar-only app: no Dock icon, no main window at launch.
-        NSApp.setActivationPolicy(.accessory)
+        applyActivationPolicy()
+        NotificationCenter.default.addObserver(
+            forName: Preferences.dockIconDidChange,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.applyActivationPolicy() }
+        }
 
         installMainMenu()
 
         ClipService.shared.start()
         PasteCoordinator.shared.refreshPermission()
+        PetController.shared.start()
 
         // First launch after install (or after a rebuild invalidated the grant):
         // ask once so the user is not left wondering why auto-paste is off.
@@ -91,6 +98,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             print("trusted=\(AccessibilityGate.isTrusted)")
             print("cdhash=\(AccessibilityGate.currentCDHash() ?? "-")")
             exit(0)
+        }
+
+        if let flagIndex = arguments.firstIndex(of: "--snapshot-pet") {
+            let path = arguments[flagIndex + 1]
+            DispatchQueue.main.asyncAfter(deadline: .now() + 4) { exit(0) }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+                SnapshotWriter.writePet(to: path) { exit(0) }
+            }
+            return
         }
 
         if let flagIndex = arguments.firstIndex(of: "--snapshot-settings") {
@@ -168,6 +184,51 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
         false
+    }
+
+    /// Clicking the Dock icon with no visible window should bring up the panel.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        if !flag {
+            MainActor.assumeIsolated { PanelController.shared.show() }
+        }
+        return true
+    }
+
+    func applicationDockMenu(_ sender: NSApplication) -> NSMenu? {
+        let menu = NSMenu()
+        let actions = ContextActions.shared
+
+        let panel = NSMenuItem(title: "打开剪贴板面板", action: #selector(ContextActions.openPanel), keyEquivalent: "")
+        panel.target = actions
+        menu.addItem(panel)
+
+        menu.addItem(.separator())
+
+        let petTitle = PetController.shared.isVisible ? "隐藏小宠物" : "显示小宠物"
+        let pet = NSMenuItem(title: petTitle, action: #selector(ContextActions.togglePet), keyEquivalent: "")
+        pet.target = actions
+        menu.addItem(pet)
+
+        let pauseTitle = ClipService.shared.isPaused ? "恢复记录" : "暂停记录"
+        let pause = NSMenuItem(title: pauseTitle, action: #selector(ContextActions.togglePause), keyEquivalent: "")
+        pause.target = actions
+        menu.addItem(pause)
+
+        menu.addItem(.separator())
+
+        let settings = NSMenuItem(title: "设置…", action: #selector(ContextActions.openSettings), keyEquivalent: "")
+        settings.target = actions
+        menu.addItem(settings)
+
+        let quit = NSMenuItem(title: "退出 MacClip", action: #selector(ContextActions.quit), keyEquivalent: "")
+        quit.target = actions
+        menu.addItem(quit)
+
+        return menu
+    }
+
+    private func applyActivationPolicy() {
+        NSApp.setActivationPolicy(Preferences.showDockIcon ? .regular : .accessory)
     }
 
     private func registerHotkey() {
