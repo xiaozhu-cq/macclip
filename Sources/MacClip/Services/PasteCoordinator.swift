@@ -50,6 +50,17 @@ final class PasteCoordinator {
         }
     }
 
+    /// Clears a stale TCC record (typical after a rebuild) and asks again.
+    func resetAndRequestAccessibility() {
+        AccessibilityGate.resetApproval()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+            AccessibilityGate.requestPrompt()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+                AccessibilityGate.openSystemSettings()
+            }
+        }
+    }
+
     // MARK: - Internals
 
     private func performCopy(_ item: ClipItem) -> Bool {

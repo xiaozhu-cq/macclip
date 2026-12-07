@@ -11,6 +11,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         ClipService.shared.start()
         PasteCoordinator.shared.refreshPermission()
 
+        // First launch after install (or after a rebuild invalidated the grant):
+        // ask once so the user is not left wondering why auto-paste is off.
+        if !AccessibilityGate.isTrusted,
+           !UserDefaults.standard.bool(forKey: "didRequestAccessibility") {
+            UserDefaults.standard.set(true, forKey: "didRequestAccessibility")
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) {
+                PasteCoordinator.shared.requestAccessibility()
+            }
+        }
+
         hotkey.onPress = {
             PanelController.shared.toggle()
         }
@@ -25,6 +35,29 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
 
         let arguments = CommandLine.arguments
+
+        if arguments.contains("--ax-prompt") {
+            NSLog("MacClip: reset=%@", String(describing: AccessibilityGate.resetApproval()))
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                AccessibilityGate.requestPrompt()
+                AccessibilityGate.openSystemSettings()
+                for delay in [1.0, 2.5, 4.0] {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
+                        NSLog("MacClip: t+%.1f trusted=%@", delay, String(describing: AccessibilityGate.isTrusted))
+                        if delay == 4.0 { exit(0) }
+                    }
+                }
+            }
+            return
+        }
+
+        if arguments.contains("--ax-status") {
+            print("bundleId=\(Bundle.main.bundleIdentifier ?? "-")")
+            print("bundlePath=\(Bundle.main.bundlePath)")
+            print("trusted=\(AccessibilityGate.isTrusted)")
+            print("cdhash=\(AccessibilityGate.currentCDHash() ?? "-")")
+            exit(0)
+        }
 
         // Renders the panel to a PNG for visual verification (`--snapshot <path>`).
         if let flagIndex = arguments.firstIndex(of: "--snapshot"), arguments.count > flagIndex + 1 {

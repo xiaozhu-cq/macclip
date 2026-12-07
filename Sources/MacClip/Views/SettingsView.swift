@@ -12,6 +12,8 @@ struct SettingsView: View {
     @AppStorage(Preferences.hotkeyPresetKey) private var hotkeyPreset = Preferences.defaultHotkey
     @State private var launchAtLogin = false
     @State private var launchAtLoginError: String?
+    @State private var cdhash = "-"
+    @State private var isVisible = false
 
     var body: some View {
         Form {
@@ -19,18 +21,12 @@ struct SettingsView: View {
                 Toggle("暂停记录剪贴板", isOn: $service.isPaused)
                     .help("临时停止记录新内容，已有历史不受影响")
 
-                HStack {
-                    Text("最多保留")
-                    Stepper(value: $maxItems, in: 20...5000, step: 20) {
-                        Text("\(maxItems) 条")
-                    }
+                Stepper(value: $maxItems, in: 20...5000, step: 20) {
+                    Text("最多保留 \(maxItems) 条")
                 }
 
-                HStack {
-                    Text("最长保留")
-                    Stepper(value: $maxAgeDays, in: 1...365, step: 1) {
-                        Text("\(maxAgeDays) 天")
-                    }
+                Stepper(value: $maxAgeDays, in: 1...365, step: 1) {
+                    Text("最长保留 \(maxAgeDays) 天")
                 }
 
                 Text("置顶的记录不会被自动清理。")
@@ -45,27 +41,41 @@ struct SettingsView: View {
                     Text("⇧⌘V").tag("commandShiftV")
                 }
                 .pickerStyle(.segmented)
+                .onChange(of: hotkeyPreset) { _, _ in
+                    NotificationCenter.default.post(name: Preferences.hotkeyDidChange, object: nil)
+                }
             }
 
-            Section("粘贴") {
-                HStack(spacing: 8) {
-                    Image(systemName: coordinator.isAutoPasteAvailable
-                          ? "checkmark.shield.fill"
-                          : "exclamationmark.shield.fill")
-                        .foregroundStyle(coordinator.isAutoPasteAvailable ? .green : .orange)
-                    Text(coordinator.isAutoPasteAvailable
-                         ? "已获得辅助功能权限，回车可直接粘贴"
-                         : "未获得辅助功能权限，回车仅复制到剪贴板")
-                        .font(.callout)
-                }
-                HStack {
-                    Button("打开系统设置授权") {
-                        coordinator.requestAccessibility()
+            Section("自动粘贴（辅助功能权限）") {
+                permissionStatus
+
+                if !coordinator.isAutoPasteAvailable {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Label("在「系统设置 → 隐私与安全性 → 辅助功能」里把 MacClip 的开关打开", systemImage: "1.circle")
+                        Label("开关打开后本页会自动变为「已授权」，无需重启", systemImage: "2.circle")
+                        Label("如果开关是开着的但仍无效，点下面的「重置并重新授权」", systemImage: "3.circle")
                     }
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                }
+
+                HStack {
+                    Button("打开辅助功能设置") {
+                        AccessibilityGate.openSystemSettings()
+                    }
+                    Button("重置并重新授权") {
+                        coordinator.resetAndRequestAccessibility()
+                    }
+                    .help("清除失效的旧授权记录，然后重新请求（重建 App 后常用）")
                     Button("重新检查") {
                         coordinator.refreshPermission()
                     }
                 }
+
+                Text("注意：这一项在「隐私与安全性 → 辅助功能」，不是「通用 → 登录项」。每次重新构建 App（签名哈希变化）后，旧授权会失效，需要重新打开开关。")
+                    .font(.caption2)
+                    .foregroundStyle(.tertiary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
 
             Section("启动") {
@@ -85,11 +95,11 @@ struct SettingsView: View {
                     Button("打开数据目录") {
                         NSWorkspace.shared.open(ClipStore.defaultDirectory())
                     }
-                    Button("清理全部历史", role: .destructive) {
-                        ClipService.shared.clearAll(keepPinned: false)
-                    }
                     Button("仅清理非置顶", role: .destructive) {
                         ClipService.shared.clearAll(keepPinned: true)
+                    }
+                    Button("清理全部历史", role: .destructive) {
+                        ClipService.shared.clearAll(keepPinned: false)
                     }
                 }
                 Text(ClipStore.defaultDirectory().path)
@@ -97,12 +107,57 @@ struct SettingsView: View {
                     .foregroundStyle(.secondary)
                     .textSelection(.enabled)
             }
+
+            Section("诊断") {
+                LabeledContent("可执行文件") {
+                    Text(Bundle.main.bundlePath)
+                        .font(.caption2)
+                        .textSelection(.enabled)
+                }
+                LabeledContent("签名哈希") {
+                    Text(cdhash)
+                        .font(.caption2.monospaced())
+                        .textSelection(.enabled)
+                }
+                Text("授权是按这个哈希绑定的；哈希变了就要重新授权。")
+                    .font(.caption2)
+                    .foregroundStyle(.tertiary)
+            }
         }
         .formStyle(.grouped)
-        .frame(width: 440, height: 560)
+        .frame(width: 460, height: 660)
         .onAppear {
+            isVisible = true
             refreshLoginState()
             coordinator.refreshPermission()
+        }
+        .onDisappear { isVisible = false }
+        .task {
+            cdhash = AccessibilityGate.currentCDHash() ?? "-"
+            // Live-detect the moment the user flips the switch in System Settings.
+            while !Task.isCancelled {
+                if isVisible { coordinator.refreshPermission() }
+                try? await Task.sleep(for: .seconds(1.5))
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var permissionStatus: some View {
+        HStack(spacing: 8) {
+            Image(systemName: coordinator.isAutoPasteAvailable
+                  ? "checkmark.seal.fill"
+                  : "exclamationmark.triangle.fill")
+                .foregroundStyle(coordinator.isAutoPasteAvailable ? Color.green : Color.orange)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(coordinator.isAutoPasteAvailable ? "已授权：回车可直接粘贴到上一个应用" : "未授权：回车只会复制到剪贴板")
+                    .font(.callout)
+                if !coordinator.isAutoPasteAvailable {
+                    Text("需要「辅助功能」权限才能模拟 ⌘V")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            }
         }
     }
 
