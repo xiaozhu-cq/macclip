@@ -27,6 +27,8 @@ macOS 菜单栏剪贴板历史工具。后台记录你复制过的文本、图�
 
 ## 分享给别人用
 
+> 托管到 GitHub（含自动更新清单）的完整步骤见 **[PUBLISH.md](PUBLISH.md)**。
+
 ```bash
 ./scripts/make-dmg.sh
 # -> dist/MacClip-1.0-macOS15-universal.dmg   (约 1.3 MB)
