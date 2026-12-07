@@ -1,7 +1,7 @@
 {
-  "version": "1.0",
-  "url": "https://raw.githubusercontent.com/xiaozhu-cq/macclip/main/releases/MacClip-1.0-macOS15-universal.dmg",
-  "notes": "首个公开版本：玻璃拟态剪贴板历史，支持文本/图片/文件、搜索筛选、置顶、自动粘贴",
-  "size": 1558877,
-  "sha256": "def808e0987bd700b2ae9872e6d3544f28793e58fc2fa4117461f62497ba3c87"
+  "version": "1.1",
+  "url": "https://raw.githubusercontent.com/xiaozhu-cq/macclip/main/releases/MacClip-1.1-macOS15-universal.dmg",
+  "notes": "1.1：新增首启动引导与自动更新检测；授权改为证书签名（重建不再失效）；补全菜单栏 App/编辑菜单；修复选中态错乱",
+  "size": 1558825,
+  "sha256": "b24398474f7b49357ab0eac6eb0c2bbbb94b857dd6ba536cb61fd6cf5c627622"
 }
