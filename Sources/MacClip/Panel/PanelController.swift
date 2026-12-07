@@ -95,6 +95,12 @@ final class PanelController: NSObject, NSWindowDelegate {
         }
     }
 
+    /// Lets the `--paste-first` debug hook pretend the user came from `app`,
+    /// so the synthesized ⌘V has a real target instead of hitting ourselves.
+    func setPreviousApp(_ app: NSRunningApplication?) {
+        previousApp = app
+    }
+
     private func capturePreviousApp() {
         guard let front = NSWorkspace.shared.frontmostApplication,
               front.bundleIdentifier != Bundle.main.bundleIdentifier else { return }

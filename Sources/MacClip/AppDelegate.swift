@@ -3,6 +3,12 @@ import ClipCore
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private let hotkey = HotkeyManager()
+    /// The app that was frontmost before we launched; used by the --paste-first hook.
+    private var launchFrontmostApp: NSRunningApplication?
+
+    func applicationWillFinishLaunching(_ notification: Notification) {
+        launchFrontmostApp = NSWorkspace.shared.frontmostApplication
+    }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         // Menu-bar-only app: no Dock icon, no main window at launch.
@@ -63,6 +69,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                     }
                 }
             }
+            return
+        }
+
+        // Writes the app's own trust state to a file. Must be launched via
+        // LaunchServices ("open -a … --args"), otherwise macOS attributes the
+        // process to the terminal and the answer is meaningless.
+        if let flagIndex = arguments.firstIndex(of: "--ax-report"), arguments.count > flagIndex + 1 {
+            let path = arguments[flagIndex + 1]
+            let report = "trusted=\(AccessibilityGate.isTrusted)\n"
+                + "cdhash=\(AccessibilityGate.currentCDHash() ?? "-")\n"
+                + "path=\(Bundle.main.bundlePath)\n"
+            try? report.write(toFile: path, atomically: true, encoding: .utf8)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1) { exit(0) }
             return
         }
 
@@ -127,6 +146,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if arguments.contains("--paste-first") {
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) {
                 if let item = ClipService.shared.items.first {
+                    if let target = self.launchFrontmostApp,
+                       target.bundleIdentifier != Bundle.main.bundleIdentifier {
+                        PanelController.shared.setPreviousApp(target)
+                    }
                     PasteCoordinator.shared.paste(item)
                 }
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { exit(0) }
