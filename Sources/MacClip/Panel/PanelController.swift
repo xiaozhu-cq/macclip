@@ -29,6 +29,8 @@ final class PanelController {
 
         PanelModel.shared.selectedIndex = 0
         ClipService.shared.searchText = ""
+        // Refresh from disk: history may have changed (CLI, other windows).
+        ClipService.shared.reload()
 
         position(panel)
         panel.makeKeyAndOrderFront(nil)
