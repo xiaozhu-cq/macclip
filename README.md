@@ -1,0 +1,126 @@
+# MacClip
+
+macOS 菜单栏剪贴板历史工具。后台记录你复制过的文本、图片和文件，按 **⌥⌘V** 在鼠标旁呼出一个玻璃面板，选中即粘贴回原来的应用。
+
+- 常驻菜单栏，无 Dock 图标
+- 数据全部保存在本机（SQLite + PNG 文件），不上传、不联网
+- 界面为玻璃拟态：面板对背后窗口做真实模糊，配高光描边与柔和投影
+
+## 功能
+
+| 功能 | 说明 |
+|---|---|
+| 历史记录 | 文本、图片、文件/文件夹路径；同内容重复复制只更新时间不重复占位 |
+| 搜索 | 顶部搜索框，按正文/来源应用过滤（大小写与变音不敏感） |
+| 类型筛选 | 全部 / 文本 / 图片 / 文件 |
+| 置顶 | 置顶项永远排在最前，且不会被自动清理 |
+| 即时粘贴 | 回车把内容写回剪贴板并（在授权后）直接粘贴到上一个应用 |
+| 隐私过滤 | 带 `org.nspasteboard.ConcealedType` 等标记的内容（密码管理器）永不记录 |
+| 容量控制 | 默认最多 500 条 / 30 天，可在设置中调整；孤儿图片文件会自动清理 |
+| 开机启动 | 可选（`SMAppService`） |
+
+## 构建
+
+需要 Xcode 26 及以上（Swift 6.3）。本项目是纯 SPM 工程，没有 `.xcodeproj`：
+
+```bash
+cd mac-clipboard
+./scripts/build-app.sh release     # 编译 + 组装 MacClip.app + ad-hoc 签名
+open build/MacClip.app             # 启动（菜单栏出现图标）
+```
+
+产物在 `build/MacClip.app`。签名是 **ad-hoc**（本机自用，未公证）；分发到其他机器需要自行签名与公证。
+
+图标由脚本生成，可在改动后重新生成：
+
+```bash
+swift scripts/make-icon.swift      # 写入 Resources/AppIcon.icns
+```
+
+## 快捷键
+
+| 按键 | 行为 |
+|---|---|
+| ⌥⌘V（可在设置中改为 ⌃⌘V / ⇧⌘V） | 呼出 / 收起面板 |
+| ↑ / ↓ | 上下选择 |
+| ↵ | 粘贴到上一个应用（未授权时仅复制） |
+| ⌘↵ | 只复制回剪贴板，不自动粘贴 |
+| ⌘1 – ⌘9 | 直接粘贴第 N 条 |
+| ⌘P | 置顶 / 取消置顶 |
+| ⌘⌫ | 删除选中项 |
+| Esc | 关闭面板 |
+
+## 辅助功能权限（自动粘贴）
+
+「回车直接粘贴到另一个应用」需要模拟 ⌘V，这要求 **辅助功能** 授权：
+
+1. 首次使用会提示；也可点面板底部「开启自动粘贴」或设置页的「打开系统设置授权」。
+2. 在「系统设置 → 隐私与安全性 → 辅助功能」中勾选 **MacClip**。
+3. 回到面板点「重新检查」即可生效，无需重启。
+
+> **重要**：本项目用 ad-hoc 签名，每次重新构建二进制，其代码哈希都会变化，macOS 会把授权视为新的 App。重新构建后需要：在辅助功能列表中移除旧的 MacClip 条目，再重新添加。想避免反复授权，就把 App 固定在同一个路径，尽量少重建。
+
+未授权时功能不受影响——只是粘贴降级为「内容已复制到剪贴板，请按 ⌘V」，并会弹出提示。
+
+## 数据位置
+
+```
+~/Library/Application Support/MacClip/
+├── history.sqlite      # 历史记录（SQLite）
+└── blobs/              # 图片，按 <sha256>.png 命名
+```
+
+- 文本与文件路径存在数据库里；图片二进制单独存 `blobs/`。
+- 容量与天数上限、置顶标记都在设置里调整；置顶项豁免清理。
+- 想彻底重置：退出 App 后删除该目录即可。
+
+## 命令行工具
+
+`clipcli` 与 App 共用同一个数据库，便于排查与自动化验收：
+
+```bash
+.build/release/clipcli list                 # 最近 20 条
+.build/release/clipcli list --limit 100 --json
+.build/release/clipcli stats                # 条目数 / 数据库大小 / 图片数
+.build/release/clipcli add --text "手动插入"
+.build/release/clipcli clear --keep-pinned
+.build/release/clipcli prune --max-items 100 --max-age-days 7
+.build/release/clipcli dir                  # 数据目录
+```
+
+## 隐私与安全
+
+- 不联网，无遥测。
+- 跳过被标记为私密/临时的剪贴板内容（`ConcealedType`、`TransientType`、1Password / KeeWeb 等标记）。
+- App 自己写回剪贴板时会抑制重复采集，不会出现「粘贴后历史里又多一条」。
+- 数据库中内容是明文；如涉及敏感数据，请自行加密磁盘（FileVault）。
+
+## 架构
+
+```
+Sources/
+├── ClipCore/          # 纯逻辑库：模型、SQLite 封装、剪贴板分类、写回、保留策略
+│   ├── ClipItem.swift / ClipPayload.swift
+│   ├── SQLiteDatabase.swift / ClipStore.swift / Retention.swift
+│   ├── PasteboardClassifier.swift / PasteboardWatcher.swift / ClipboardWriter.swift
+├── MacClip/           # SwiftUI + AppKit 应用
+│   ├── MacClipApp.swift / AppDelegate.swift
+│   ├── Panel/         # NSPanel、键盘路由、选择状态
+│   ├── Views/         # 面板、行、设置、提示 HUD
+│   ├── Services/      # ClipEngine（串行存储）、ClipService（主线程状态）、PasteCoordinator、HotkeyManager
+│   └── Support/       # 设计 token、玻璃组件、格式化、快照工具
+└── clipcli/           # 验收/排障 CLI
+Tests/ClipCoreTests/   # 33 个 Swift Testing 用例
+```
+
+- **目录即真相**：不管 UI 怎么改，`history.sqlite` 是唯一数据源，`clipcli` 可直接校验。
+- **线程模型**：`ClipEngine` 独占一条串行队列访问 SQLite，主线程只收结果，不阻塞 UI。
+- **热键**：Carbon `RegisterEventHotKey`，不依赖辅助功能权限即可用。
+- **UI 玻璃**：`NSVisualEffectView` 真模糊 + 自绘高光/描边/投影。刻意没有用 `.glassEffect` —— 该 API 在离屏渲染（本项目唯一的视觉验证手段）下会吞掉相邻内容，无法验证；自绘玻璃在任何渲染路径下表现一致。
+
+## 已知限制
+
+- 富文本只保留纯文本（复制网页内容会丢格式）。
+- 不支持 iCloud 同步、多选批量操作、OCR、按 App 设置忽略名单。
+- 面板固定为单行列表，不含预览大图（图片仅显示 34×30 缩略图）。
+- 最低系统版本 **macOS 26**（项目用了 macOS 26 的窗口 API）。

@@ -1,0 +1,47 @@
+import SwiftUI
+import AppKit
+import ClipCore
+
+@main
+struct MacClipApp: App {
+    @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
+    @Bindable private var service = ClipService.shared
+
+    var body: some Scene {
+        MenuBarExtra("MacClip", systemImage: service.isPaused ? "pause.circle" : "list.clipboard") {
+            Button("打开面板") {
+                PanelController.shared.show()
+            }
+            .keyboardShortcut("v", modifiers: [.option])
+
+            Divider()
+
+            Toggle("暂停记录", isOn: $service.isPaused)
+
+            Button("清空历史（保留置顶）") {
+                service.clearAll(keepPinned: true)
+            }
+
+            Divider()
+
+            Button("打开数据目录") {
+                NSWorkspace.shared.open(ClipStore.defaultDirectory())
+            }
+
+            SettingsLink {
+                Text("设置…")
+            }
+
+            Divider()
+
+            Button("退出 MacClip") {
+                NSApplication.shared.terminate(nil)
+            }
+        }
+        .menuBarExtraStyle(.menu)
+
+        Settings {
+            SettingsView()
+        }
+    }
+}

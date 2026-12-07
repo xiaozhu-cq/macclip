@@ -1,0 +1,66 @@
+import AppKit
+import ClipCore
+
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    private let hotkey = HotkeyManager()
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        // Menu-bar-only app: no Dock icon, no main window at launch.
+        NSApp.setActivationPolicy(.accessory)
+
+        ClipService.shared.start()
+        PasteCoordinator.shared.refreshPermission()
+
+        hotkey.onPress = {
+            PanelController.shared.toggle()
+        }
+        registerHotkey()
+
+        NotificationCenter.default.addObserver(
+            forName: Preferences.hotkeyDidChange,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            self?.registerHotkey()
+        }
+
+        let arguments = CommandLine.arguments
+
+        // Renders the panel to a PNG for visual verification (`--snapshot <path>`).
+        if let flagIndex = arguments.firstIndex(of: "--snapshot"), arguments.count > flagIndex + 1 {
+            let path = arguments[flagIndex + 1]
+            DispatchQueue.main.asyncAfter(deadline: .now() + 4) { exit(0) } // safety net
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+                SnapshotWriter.writePanel(to: path) { exit(0) }
+            }
+            return
+        }
+
+        if arguments.contains("--demo-panel") {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+                PanelController.shared.show()
+            }
+        }
+
+        // Exercises the real paste path headlessly (`--paste-first`).
+        if arguments.contains("--paste-first") {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) {
+                if let item = ClipService.shared.items.first {
+                    PasteCoordinator.shared.paste(item)
+                }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { exit(0) }
+            }
+        }
+    }
+
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
+        false
+    }
+
+    private func registerHotkey() {
+        let preset = HotkeyManager.Preset(rawValue: Preferences.hotkeyPreset) ?? .optionCommandV
+        if !hotkey.register(preset: preset) {
+            NSLog("MacClip: hotkey registration failed for %@", preset.rawValue)
+        }
+    }
+}

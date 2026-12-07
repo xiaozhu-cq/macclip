@@ -1,0 +1,57 @@
+import AppKit
+import SwiftUI
+
+/// Renders the panel into a PNG without needing Screen Recording permission.
+/// Used for visual verification during development (`--snapshot <path>`).
+///
+/// A hosting view outside a window has no backing store, so the panel is shown in
+/// a short-lived borderless window and captured with `cacheDisplay`.
+@MainActor
+enum SnapshotWriter {
+    private static var window: NSWindow?
+
+    static func writePanel(to path: String, completion: @escaping () -> Void) {
+        let size = NSSize(width: DesignTokens.panelWidth, height: DesignTokens.panelHeight)
+        // Force a light appearance on a white backdrop: the real panel sits on
+        // vibrancy, which cannot be captured offscreen, so this keeps text legible.
+        let debug = ZStack {
+            LinearGradient(colors: [Color(red: 0.36, green: 0.30, blue: 0.78),
+                                    Color(red: 0.16, green: 0.52, blue: 0.80),
+                                    Color(red: 0.16, green: 0.70, blue: 0.66)],
+                           startPoint: .topLeading, endPoint: .bottomTrailing)
+            PanelView()
+        }
+        .frame(width: size.width, height: size.height)
+        .environment(\.colorScheme, .dark)
+        let hosting = NSHostingView(rootView: debug)
+        hosting.frame = NSRect(origin: .zero, size: size)
+
+        let window = NSWindow(
+            contentRect: NSRect(origin: .zero, size: size),
+            styleMask: [.borderless],
+            backing: .buffered,
+            defer: false
+        )
+        window.isOpaque = false
+        window.backgroundColor = .clear
+        window.hasShadow = false
+        window.level = .floating
+        window.contentView = hosting
+        window.setFrameOrigin(NSPoint(x: 60, y: 60))
+        window.orderFront(nil)
+        Self.window = window
+
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
+            hosting.layoutSubtreeIfNeeded()
+            if let rep = hosting.bitmapImageRepForCachingDisplay(in: hosting.bounds) {
+                hosting.cacheDisplay(in: hosting.bounds, to: rep)
+                if let data = rep.representation(using: .png, properties: [:]) {
+                    try? data.write(to: URL(fileURLWithPath: path))
+                }
+            }
+            window.orderOut(nil)
+            Self.window = nil
+            completion()
+        }
+    }
+}
