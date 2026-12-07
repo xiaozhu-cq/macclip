@@ -5,7 +5,7 @@ import ClipCore
 /// Owns the floating panel: positioning near the pointer, key-window handling,
 /// keyboard routing and returning focus to whichever app was frontmost before.
 @MainActor
-final class PanelController {
+final class PanelController: NSObject, NSWindowDelegate {
     static let shared = PanelController()
 
     private(set) var panel: ClipPanel?
@@ -13,6 +13,10 @@ final class PanelController {
     private var keyMonitor: Any?
 
     var isVisible: Bool { panel?.isVisible ?? false }
+
+    private override init() {
+        super.init()
+    }
 
     func toggle() {
         if isVisible {
@@ -33,14 +37,17 @@ final class PanelController {
         ClipService.shared.reload()
 
         position(panel)
-        panel.makeKeyAndOrderFront(nil)
+        // Activate first: a key event (Esc, arrows, typing) only reaches the
+        // panel once this app is active.
         NSApp.activate(ignoringOtherApps: true)
+        panel.makeKeyAndOrderFront(nil)
     }
 
     /// Closes the panel and optionally hands focus back to the previous app.
     @discardableResult
     func hide(restoreFocus: Bool = true) -> NSRunningApplication? {
-        panel?.orderOut(nil)
+        guard let panel else { return nil }
+        panel.orderOut(nil)
         let previous = previousApp
         previousApp = nil
         if restoreFocus {
@@ -49,13 +56,32 @@ final class PanelController {
         return previous
     }
 
+    // MARK: - Window delegate
+
+    /// Clicking another app (or anything else taking key focus) dismisses the
+    /// panel, so it can never get stuck on screen.
+    func windowDidResignKey(_ notification: Notification) {
+        guard isVisible else { return }
+        hide(restoreFocus: false)
+    }
+
     // MARK: - Setup
 
     private func ensurePanel() -> ClipPanel {
         if let panel { return panel }
 
         let panel = ClipPanel(contentRect: NSRect(x: 0, y: 0, width: 460, height: 560))
-        panel.contentView = NSHostingView(rootView: PanelView())
+
+        // Round the hosting layer as well: SwiftUI's `clipShape` does not always
+        // clip NSView-backed children (the vibrancy view), which otherwise leaves
+        // square corners on an otherwise rounded glass panel.
+        let hosting = NSHostingView(rootView: PanelView())
+        hosting.wantsLayer = true
+        hosting.layer?.cornerRadius = DesignTokens.panelCorner
+        hosting.layer?.cornerCurve = .continuous
+        hosting.layer?.masksToBounds = true
+        panel.contentView = hosting
+        panel.delegate = self
         self.panel = panel
         installKeyMonitor()
         return panel
@@ -79,14 +105,14 @@ final class PanelController {
 
     /// Returns `true` when the event was consumed by the panel.
     func handleKey(_ event: NSEvent) -> Bool {
-        let items = PanelModel.shared.filtered(ClipService.shared.items)
-        guard !items.isEmpty else {
-            if event.keyCode == 53 { // Esc
-                hide()
-                return true
-            }
-            return false
+        // Esc always closes, even with an empty list.
+        if event.keyCode == 53 {
+            hide()
+            return true
         }
+
+        let items = PanelModel.shared.filtered(ClipService.shared.items)
+        guard !items.isEmpty else { return false }
 
         PanelModel.shared.clamp(count: items.count)
         let index = PanelModel.shared.selectedIndex
@@ -106,9 +132,6 @@ final class PanelController {
             } else {
                 PasteCoordinator.shared.paste(items[index])
             }
-            return true
-        case 53: // Esc
-            hide()
             return true
         case 51: // Backspace
             guard command, items.indices.contains(index) else { return false }

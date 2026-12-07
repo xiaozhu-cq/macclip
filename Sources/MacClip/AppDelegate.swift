@@ -36,9 +36,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             return
         }
 
+        if arguments.contains("--open-settings") {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+                SettingsWindowController.shared.show()
+                DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) { exit(0) }
+            }
+            return
+        }
+
         if arguments.contains("--demo-panel") {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
                 PanelController.shared.show()
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                    let panel = PanelController.shared.panel
+                    NSLog("MacClip: appActive=%@ keyWindow=%@",
+                          String(describing: NSApp.isActive),
+                          String(describing: panel?.isKeyWindow ?? false))
+                }
             }
         }
 

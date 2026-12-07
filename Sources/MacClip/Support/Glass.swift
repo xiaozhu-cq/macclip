@@ -11,24 +11,18 @@ struct VibrancyView: NSViewRepresentable {
         view.material = material
         view.blendingMode = .behindWindow
         view.state = .active
-        view.maskImage = Self.roundedMask(cornerRadius: DesignTokens.panelCorner)
+        // `maskImage` does not honour 9-slice cap insets, so a blurred layer would
+        // square off the panel corners. A rounded layer mask clips it correctly.
+        view.wantsLayer = true
+        view.layer?.cornerRadius = DesignTokens.panelCorner
+        view.layer?.cornerCurve = .continuous
+        view.layer?.masksToBounds = true
         return view
     }
 
     func updateNSView(_ view: NSVisualEffectView, context: Context) {
         view.material = material
-    }
-
-    /// Stretchable 9-slice rounded-rect mask so the blur is clipped to the panel.
-    static func roundedMask(cornerRadius: CGFloat) -> NSImage {
-        let edge = cornerRadius * 2 + 1
-        let image = NSImage(size: NSSize(width: edge, height: edge), flipped: false) { rect in
-            NSBezierPath(roundedRect: rect, xRadius: cornerRadius, yRadius: cornerRadius).fill()
-            return true
-        }
-        image.capInsets = NSEdgeInsets(top: cornerRadius, left: cornerRadius, bottom: cornerRadius, right: cornerRadius)
-        image.resizingMode = .stretch
-        return image
+        view.layer?.cornerRadius = DesignTokens.panelCorner
     }
 }
 

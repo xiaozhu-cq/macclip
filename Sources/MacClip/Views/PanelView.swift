@@ -95,6 +95,19 @@ struct PanelView: View {
                         Text("已暂停").foregroundStyle(.orange)
                     }
                 }
+
+                Button {
+                    PanelController.shared.hide()
+                } label: {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 9, weight: .bold))
+                        .foregroundStyle(.secondary)
+                        .frame(width: 18, height: 18)
+                        .background(Circle().fill(Color.white.opacity(0.10)))
+                        .overlay(Circle().strokeBorder(Color.white.opacity(0.16), lineWidth: 0.5))
+                }
+                .buttonStyle(.plain)
+                .help("关闭面板（Esc）")
             }
         }
         .padding(.horizontal, DesignTokens.hPadding)

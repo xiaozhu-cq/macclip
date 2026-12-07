@@ -28,9 +28,10 @@ struct MacClipApp: App {
                 NSWorkspace.shared.open(ClipStore.defaultDirectory())
             }
 
-            SettingsLink {
-                Text("设置…")
+            Button("设置…") {
+                SettingsWindowController.shared.show()
             }
+            .keyboardShortcut(",", modifiers: .command)
 
             Divider()
 
@@ -39,9 +40,5 @@ struct MacClipApp: App {
             }
         }
         .menuBarExtraStyle(.menu)
-
-        Settings {
-            SettingsView()
-        }
     }
 }

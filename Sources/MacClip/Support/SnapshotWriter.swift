@@ -24,6 +24,12 @@ enum SnapshotWriter {
         .frame(width: size.width, height: size.height)
         .environment(\.colorScheme, .dark)
         let hosting = NSHostingView(rootView: debug)
+        // Mirror the panel's real layer clipping so the snapshot shows the
+        // same rounded shape users see.
+        hosting.wantsLayer = true
+        hosting.layer?.cornerRadius = DesignTokens.panelCorner
+        hosting.layer?.cornerCurve = .continuous
+        hosting.layer?.masksToBounds = true
         hosting.frame = NSRect(origin: .zero, size: size)
 
         let window = NSWindow(

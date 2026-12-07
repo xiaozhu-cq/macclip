@@ -1,27 +1,31 @@
 import AppKit
 
-/// A floating, non-activating panel that can still become key so the search
-/// field and list shortcuts receive keystrokes without stealing the Dock.
+/// A borderless floating panel that can become key so the search field and list
+/// shortcuts receive keystrokes.
+///
+/// Note: it is deliberately **not** `.nonactivatingPanel`. That style prevents
+/// the app from activating, which also stops key events (and therefore Esc) from
+/// reaching the panel.
 final class ClipPanel: NSPanel {
     init(contentRect: NSRect) {
         super.init(
             contentRect: contentRect,
-            // Borderless: a titled panel would add ~32pt of titlebar above the
-            // SwiftUI content and make the glass panel look offset.
-            styleMask: [.borderless, .nonactivatingPanel],
+            // A titled panel would add ~32pt of titlebar above the SwiftUI
+            // content; borderless keeps the glass panel exactly content-sized.
+            styleMask: [.borderless],
             backing: .buffered,
             defer: false
         )
         isFloatingPanel = true
         level = .floating
-        titleVisibility = .hidden
-        titlebarAppearsTransparent = true
-        isMovableByWindowBackground = true
-        hidesOnDeactivate = false
         isOpaque = false
         backgroundColor = .clear
         hasShadow = true
+        isMovableByWindowBackground = false
         animationBehavior = .utilityWindow
+        // Clicking another app dismisses the panel: the escape hatch when the
+        // keyboard is elsewhere.
+        hidesOnDeactivate = true
         collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .transient]
     }
 
